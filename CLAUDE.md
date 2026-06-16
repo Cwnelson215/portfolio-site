@@ -1,0 +1,36 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What This Repo Is
+
+The personal portfolio website — a **static** site built with **Astro 6** (App `astro.config.mjs`
+has no SSR adapter, so it ships a pre-rendered SSG build to `dist/`). Uses **React 19** islands
+(`@astrojs/react`) for interactive components, **MDX** (`@astrojs/mdx`) for content, and
+**Tailwind CSS v4** wired through the Vite plugin (`@tailwindcss/vite`). No backend, no database.
+
+## Commands
+
+```bash
+npm install        # Install dependencies (Node >= 22.12.0, see package.json engines)
+npm run dev        # Astro dev server (http://localhost:4321)
+npm run build      # Static production build → dist/
+npm run preview    # Serve the built dist/ locally
+```
+
+## Structure
+
+- `src/pages/` — Astro file-based routes
+- `src/layouts/` — shared page layouts
+- `src/components/` — Astro + React components
+- `src/content/` + `src/content.config.ts` — Astro content collections (MDX)
+- `src/styles/` — Tailwind / global CSS
+- `public/` — static assets served as-is
+- `dist/` — build output (generated)
+
+## Deployment / Migration
+
+Out of scope for the k3s migration. It's a static bundle, so there is **no Dockerfile** —
+one would be needed (e.g. an nginx/static image, or just host `dist/` on a static host) before
+it could move to the `bulbasaur` cluster. See the parent `~/Dev/portfolio/CLAUDE.md` for the
+overall platform/migration picture.

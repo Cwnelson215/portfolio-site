@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import { getCollection } from 'astro:content';
+
+const projects = await getCollection('projects');
+const featured = projects
+  .filter((p) => p.data.featured)
+  .sort((a, b) => a.data.rank - b.data.rank);
+---
+
+<BaseLayout title="Home">
+  <Hero />
+
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="text-3xl font-bold">Featured Projects</h2>
+      <a href="/projects" class="text-sm text-primary hover:text-primary-dark transition-colors font-medium">
+        View all &rarr;
+      </a>
+    </div>
+    <div class="grid sm:grid-cols-2 gap-6">
+      {featured.map((project) => (
+        <ProjectCard
+          slug={project.id}
+          title={project.data.title}
+          description={project.data.description}
+          tier={project.data.tier}
+          tech={project.data.tech}
+        />
+      ))}
+    </div>
+  </section>
+
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+    <div class="border border-surface-lighter rounded-xl p-8 sm:p-12 bg-gradient-to-br from-surface-light to-surface">
+      <div class="flex items-start gap-4 mb-6">
+        <div class="p-3 bg-accent/10 rounded-lg">
+          <svg class="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+        </div>
+        <div>
+          <h2 class="text-2xl font-bold mb-2">I Build the Platform, Not Just the App</h2>
+          <p class="text-text-muted leading-relaxed mb-4">
+            Most developers deploy to Vercel or Heroku. I designed and built a two-tier AWS platform with Pulumi that hosts multiple applications on a shared ALB, ECS cluster, and RDS instance — all for $25-40/month.
+          </p>
+          <a href="/infrastructure" class="inline-flex items-center gap-2 text-accent hover:text-accent/80 transition-colors font-medium">
+            See the infrastructure story
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectFilter from '../../components/ProjectFilter';
+import { getCollection } from 'astro:content';
+
+const projects = await getCollection('projects');
+const projectData = projects.map((p) => ({
+  slug: p.id,
+  title: p.data.title,
+  description: p.data.description,
+  tier: p.data.tier,
+  rank: p.data.rank,
+  tech: p.data.tech,
+}));
+---
+
+<BaseLayout title="Projects" description="Full-stack projects spanning React, Next.js, Express, AWS, and more.">
+  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
+    <h1 class="text-4xl sm:text-5xl font-bold mb-4">Projects</h1>
+    <p class="text-xl text-text-muted mb-10 max-w-2xl">
+      Production applications and infrastructure — from enterprise SaaS prototypes to real-time games. Filter by technology to see relevant work.
+    </p>
+    <ProjectFilter client:visible projects={projectData} />
+  </section>
+</BaseLayout>

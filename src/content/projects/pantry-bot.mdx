@@ -1,0 +1,43 @@
+---
+title: "Pantry Bot"
+description: "AI-powered pantry management app with barcode scanning, recipe personalization via Claude API, and nutritional tracking."
+tier: "1"
+rank: 4
+tech: ["Express.js", "TypeScript", "PostgreSQL", "Drizzle ORM", "Claude API", "Vitest", "Pulumi", "AWS ECS", "Docker"]
+github: "https://github.com/Cwnelson215/pantry-bot"
+featured: true
+problem: "People waste food because they lose track of what's in their pantry, don't know what to cook with available ingredients, and buy duplicates at the store. Needed an app that tracks inventory, suggests recipes from what you have, and generates smart grocery lists."
+decisions:
+  - title: "Claude API for recipe personalization"
+    description: "Rather than just matching recipes to ingredients, Claude generates personalized suggestions that account for dietary restrictions, allergies, cuisine preferences, and what's about to expire. More useful than a simple database lookup."
+  - title: "Drizzle ORM over Prisma"
+    description: "Drizzle provides type-safe SQL with zero runtime overhead and SQL-like syntax. For this project's complex ingredient queries and nutritional aggregations, staying close to SQL was more intuitive than Prisma's query builder."
+  - title: "Multi-provider barcode scanning"
+    description: "Scans against both OpenFoodFacts and USDA databases. OpenFoodFacts has better international coverage, USDA has more detailed nutritional data. Falls back gracefully when a barcode isn't found."
+features:
+  - "Pantry management with expiration tracking and staple auto-replenishment"
+  - "Barcode scanning via OpenFoodFacts and USDA APIs"
+  - "AI recipe suggestions personalized to dietary preferences"
+  - "Automatic ingredient deduction when cooking"
+  - "Grocery list generation with missing/partial/available classification"
+  - "Weekly nutrition summaries with personal nutrient targets"
+wouldChange: "The EJS templates work but feel dated — I'd rebuild the frontend as a React SPA or Next.js app for a better UX. I'd also add a mobile-optimized barcode scanning interface using the device camera instead of manual entry."
+---
+
+## Architecture
+
+Server-rendered Express application with multiple external API integrations:
+
+- **Backend**: Express.js with TypeScript, session-based auth, EJS templates
+- **Database**: PostgreSQL with Drizzle ORM for type-safe queries
+- **AI**: Anthropic Claude API for recipe personalization and ingredient suggestions
+- **External APIs**: Spoonacular (recipes), USDA Food Data Central (nutrition), OpenFoodFacts (barcodes)
+- **Infrastructure**: Docker + Pulumi deploying to ECS Fargate
+
+## API Integrations
+
+Four external APIs orchestrated through a unified service layer:
+1. **Anthropic Claude** — Recipe personalization based on available ingredients, dietary preferences, and allergies
+2. **Spoonacular** — Recipe database search and nutritional information
+3. **USDA Food Data Central** — Detailed nutritional data for tracking
+4. **OpenFoodFacts** — Barcode lookup for quick pantry item addition

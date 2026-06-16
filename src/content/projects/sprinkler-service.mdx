@@ -1,0 +1,44 @@
+---
+title: "Sprinkler Service Platform"
+description: "Full-stack scheduling platform for sprinkler blowouts and backflow testing with route optimization, geocoding, and email notifications."
+tier: "1"
+rank: 2
+tech: ["Next.js 14", "TypeScript", "MongoDB", "Zod", "AWS SES", "Vitest", "Pulumi", "AWS ECS", "Docker"]
+github: "https://github.com/Cwnelson215/sprinklerService"
+featured: true
+problem: "A sprinkler service company needed to replace manual phone scheduling with an online booking system. The system had to validate service area coverage, optimize technician routes across geographic clusters, and send automated email confirmations and reminders."
+decisions:
+  - title: "Next.js App Router with server components"
+    description: "Server components handle data fetching and rendering without shipping JavaScript to the client. API routes colocated with the pages that use them reduce cognitive overhead."
+  - title: "MongoDB-backed job queue instead of SQS"
+    description: "Built a polling-based job queue with priority, retry, and exponential backoff directly in MongoDB. Avoids SQS costs and complexity for a single-instance workload while keeping the queue durable."
+  - title: "Dual geocoding with automatic fallback"
+    description: "Primary geocoder uses the free US Census Bureau API. Falls back to OpenCage only when needed. Eliminates API costs for 95%+ of lookups."
+features:
+  - "Customer self-service booking with address validation and zone checking"
+  - "Admin dashboard with booking stats and management"
+  - "Route optimization with geographic clustering"
+  - "Background job queue for geocoding, routing, and email"
+  - "SES email notifications (confirmation, reminder, update, cancellation)"
+  - "Time slot management with per-zone availability"
+  - "Job number lookup for customers"
+wouldChange: "The job queue polling interval is a tradeoff — I'd evaluate switching to MongoDB change streams for near-instant processing. I'd also add Playwright E2E tests for the booking flow and consider extracting the queue into a shared library."
+---
+
+## Architecture
+
+Full-stack Next.js application with a MongoDB-backed job queue running as a background process:
+
+- **Frontend**: Next.js App Router with server and client components, React admin UI
+- **Backend**: Next.js API routes with Zod validation, JWT auth, rate limiting
+- **Background**: Polling-based job queue processing geocoding, route optimization, and email sends
+- **Infrastructure**: Pulumi deploying to ECS Fargate Spot with SES email and Secrets Manager for MongoDB Atlas credentials
+
+## Background Jobs
+
+Five job types with priority and retry support:
+1. **geocode-address** — Geocodes bookings after creation
+2. **assign-route-group** — Groups bookings by geographic proximity
+3. **optimize-routes** — Optimizes visit order within route groups
+4. **send-email** — Sends transactional emails via SES
+5. **send-reminders** — Scheduled reminder emails

@@ -1,0 +1,53 @@
+---
+title: "Portfolio Infrastructure Platform"
+description: "Two-tier Pulumi IaC platform providing shared AWS resources for deploying multiple containerized applications at minimal cost."
+tier: "1"
+rank: 3
+tech: ["Pulumi", "TypeScript", "AWS ECS", "AWS ALB", "AWS RDS", "Fargate Spot", "Route53", "ACM", "Docker"]
+github: "https://github.com/Cwnelson215/portfolio-infra"
+featured: true
+problem: "Hosting multiple portfolio applications on AWS without paying for separate infrastructure per app. Needed a platform that shares expensive resources (ALB, RDS, ECS cluster) while keeping each app independently deployable."
+decisions:
+  - title: "Two-tier stack design with StackReference"
+    description: "Platform stack deploys shared infrastructure once. App stacks in separate repos reference platform outputs via Pulumi StackReference. This lets apps deploy independently without touching shared resources."
+  - title: "Fargate Spot with FARGATE fallback"
+    description: "Portfolio apps are fault-tolerant — a brief interruption during spot reclamation is acceptable. This cuts compute costs by ~70% compared to on-demand Fargate."
+  - title: "No NAT Gateway"
+    description: "NAT Gateways cost ~$32/month minimum. By placing containers in public subnets with public IPs, we save that cost entirely. Acceptable for non-sensitive portfolio workloads."
+features:
+  - "Shared ALB with host-based routing to multiple apps"
+  - "ECS cluster with Fargate + Fargate Spot capacity providers"
+  - "Per-app ECR repos with lifecycle policies (last 10 images)"
+  - "Optional shared PostgreSQL RDS on db.t4g.micro"
+  - "ACM TLS certificates with automatic DNS validation"
+  - "CloudWatch logging with per-app stream prefixes"
+  - "Scheduled scaling (scale to 0 at night)"
+wouldChange: "I'd add monitoring and alerting (CloudWatch alarms + SNS) and a simple dashboard. I'd also explore moving to ARM-based Fargate tasks for additional cost savings, and add a staging environment stack."
+---
+
+## Architecture
+
+The platform follows a two-tier infrastructure-as-code pattern:
+
+**Platform Stack** (this repo):
+- VPC with 2 public + 2 private subnets across 2 AZs
+- Internet-facing ALB with HTTP-to-HTTPS redirect, TLS 1.2+
+- ECS cluster with Fargate + Fargate Spot capacity providers
+- Shared IAM roles (task + execution)
+- Optional RDS PostgreSQL 15 on db.t4g.micro
+- Route53 + ACM for DNS and TLS
+
+**App Stacks** (separate repos):
+- ECR repository, security group, ALB target group + listener rule
+- ECS task definition + service
+- Import platform outputs via `pulumi.StackReference`
+
+## Cost Optimization
+
+Running multiple apps for $25-40/month through:
+- Shared ALB ($16/month) across all apps instead of one per app
+- Fargate Spot for ~70% compute savings
+- No NAT Gateway (saves ~$32/month)
+- Shared RDS instance across apps that need PostgreSQL
+- Scheduled scaling to zero during off-hours
+- Container Insights disabled in dev

@@ -1,0 +1,33 @@
+---
+const technologies = [
+  'TypeScript', 'React', 'Next.js', 'Node.js', 'Express',
+  'PostgreSQL', 'MongoDB', 'AWS', 'Pulumi', 'Docker',
+];
+---
+
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-32">
+  <div class="max-w-3xl">
+    <p class="font-mono text-accent text-sm mb-4">Hi, I'm</p>
+    <h1 class="text-5xl sm:text-7xl font-bold mb-6">
+      Carter Nelson
+    </h1>
+    <p class="text-xl sm:text-2xl text-text-muted mb-8 leading-relaxed">
+      Full-stack developer building production systems with <span class="text-text">TypeScript</span>, <span class="text-text">React</span>, and <span class="text-text">AWS</span>. I design infrastructure that's cost-efficient and applications that solve real problems.
+    </p>
+    <div class="flex flex-wrap gap-2 mb-10">
+      {technologies.map((tech) => (
+        <span class="text-xs font-mono text-text-muted bg-surface-light px-3 py-1.5 rounded-full border border-surface-lighter">
+          {tech}
+        </span>
+      ))}
+    </div>
+    <div class="flex gap-4">
+      <a href="/projects" class="px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-primary-dark transition-colors">
+        View Projects
+      </a>
+      <a href="/about" class="px-6 py-3 border border-surface-lighter text-text-muted font-medium rounded-lg hover:bg-surface-light hover:text-text transition-colors">
+        About Me
+      </a>
+    </div>
+  </div>
+</section>

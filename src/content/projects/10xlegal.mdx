@@ -1,0 +1,39 @@
+---
+title: "10X-Legal Tech"
+description: "Enterprise case tracking dashboard with role-based access control, built on React 19 and Express 5 with PostgreSQL."
+tier: "1"
+rank: 1
+tech: ["React 19", "TypeScript", "Express 5", "PostgreSQL", "Zod", "JWT", "Vitest", "Pulumi", "AWS ECS", "Docker"]
+github: "https://github.com/Cwnelson215/10xlegal-prototype"
+featured: true
+problem: "Legal teams need a centralized system to track cases, manage deadlines, coordinate team members, and handle document uploads — all with strict role-based permissions. Existing tools are either too expensive or too generic."
+decisions:
+  - title: "React 19 + Express 5 (latest stable)"
+    description: "Chose the latest stable versions to demonstrate comfort with current ecosystem. React 19's improved hydration and Express 5's native async route handlers reduced boilerplate."
+  - title: "Zod for end-to-end validation"
+    description: "Shared validation schemas between frontend and backend ensure type safety at the boundary. Catches malformed data before it reaches the database."
+  - title: "Role-based access (4 roles)"
+    description: "Client, lawyer, legal-official, and admin roles with per-route middleware. Enables multi-tenant data isolation without complexity of a full ABAC system."
+features:
+  - "Case management with full CRUD and audit logging"
+  - "Document upload and management with multer"
+  - "Analytics dashboard with charts"
+  - "Calendar integration for deadline tracking"
+  - "Admin panel for user and firm management"
+  - "JWT authentication with refresh tokens"
+wouldChange: "I'd add end-to-end tests with Playwright and implement real-time updates via WebSocket for the case timeline. The React Context state management works for now, but at scale I'd evaluate Zustand or TanStack Query for server state."
+---
+
+## Architecture
+
+The application follows a classic three-tier architecture deployed on AWS:
+
+- **Frontend**: React 19 SPA with Vite, Bootstrap 5 styling, modular API service layer
+- **Backend**: Express 5 REST API with Zod validation middleware, JWT auth, and PostgreSQL via `pg` pool
+- **Infrastructure**: Pulumi IaC deploying to ECS Fargate behind a shared ALB, with RDS PostgreSQL
+
+The API client (`src/api/client.ts`) wraps fetch with automatic JWT injection and 401 redirect handling. All endpoints are centrally configured, and each resource has its own service module.
+
+## Database
+
+PostgreSQL on AWS RDS with tables for users, refresh tokens, law firms, attorneys, cases, documents, deadlines, import history, and audit logs. The schema supports multi-tenant isolation through firm associations.

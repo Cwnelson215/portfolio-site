@@ -1,0 +1,34 @@
+---
+title: "Zombie Tag"
+description: "Real-time multiplayer zombie tag game with WebSocket communication, push notifications, and live infection tracking."
+tier: "2"
+rank: 5
+tech: ["React 19", "Express.js", "Socket.io", "MongoDB", "Vite", "Docker", "AWS ECS", "Pulumi"]
+github: "https://github.com/Cwnelson215/zombieApp"
+featured: false
+problem: "Organizing zombie tag games at events requires real-time coordination — players need to know who's infected, games need automatic timers, and the experience has to work seamlessly on mobile."
+decisions:
+  - title: "Socket.io for real-time state"
+    description: "WebSocket connections keep all players in sync instantly. When someone gets tagged, every connected client updates in real-time without polling."
+  - title: "6-character join codes"
+    description: "Simple shareable codes make it easy to join a game at an event. No account creation needed — just enter the code and pick a name."
+  - title: "Automatic game lifecycle management"
+    description: "Games auto-clean when all players leave, ownership transfers if the host disconnects, and countdown timers end games automatically."
+features:
+  - "Real-time infection tracking via WebSocket"
+  - "Push notifications when tagged"
+  - "Shareable 6-character join codes"
+  - "Countdown timer with automatic game end"
+  - "Game ownership transfer on host disconnect"
+  - "CI/CD with GitHub Actions"
+wouldChange: "I'd add a game history/leaderboard feature and implement reconnection handling for spotty mobile connections. The current profile picture system (3 hardcoded options) should be replaced with avatar generation."
+---
+
+## Architecture
+
+Real-time multiplayer application built on WebSocket communication:
+
+- **Frontend**: React 19 SPA with Socket.io client, responsive mobile-first design
+- **Backend**: Express.js with Socket.io server, MongoDB for game state persistence
+- **Real-time**: Socket.io rooms per game, broadcast on tag/join/leave events
+- **Infrastructure**: Docker + Pulumi deploying to ECS Fargate with GitHub Actions CI/CD

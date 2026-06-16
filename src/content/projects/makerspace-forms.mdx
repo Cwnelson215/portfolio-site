@@ -1,0 +1,33 @@
+---
+title: "Makerspace Queue System"
+description: "File submission and job tracking system for a university makerspace, integrating Box cloud storage and Monday.com."
+tier: "2"
+rank: 6
+tech: ["React 19", "Express 5", "Box API", "Monday.com API", "Multer", "Bootstrap 5", "Vite"]
+github: "https://github.com/Cwnelson215/forms"
+featured: false
+problem: "A university makerspace needed to digitize their paper-based queue for 3D printing, laser cutting, and poster printing. Staff were losing track of submitted files and couldn't easily prioritize jobs."
+decisions:
+  - title: "Box SDK for file storage"
+    description: "The university already had Box enterprise licenses. Automatic folder creation per patron and shared link generation means staff can access files from any workstation."
+  - title: "Monday.com for job tracking"
+    description: "Staff were already using Monday.com for task management. Creating board items automatically from submissions integrates into their existing workflow instead of forcing a new tool."
+  - title: "Magic byte validation"
+    description: "File extension checks are easily bypassed. Validating magic bytes ensures uploaded files are actually the format they claim to be, preventing corrupted files from entering the print queue."
+features:
+  - "Three submission queues: 3D printing, laser cutting, poster printing"
+  - "File type validation with extension and magic byte checking"
+  - "Box cloud storage with per-patron folder organization"
+  - "Automatic ZIP creation for multi-file submissions"
+  - "Monday.com board integration for job tracking"
+  - "Rate limiting and CORS protection"
+wouldChange: "I'd add a status tracking page so students can check their job progress without asking staff. I'd also implement WebSocket notifications when jobs are ready for pickup."
+---
+
+## Architecture
+
+File processing pipeline connecting a React frontend to cloud storage and project management:
+
+- **Frontend**: React 19 with Bootstrap 5, per-queue submission forms with file validation
+- **Backend**: Express 5 with Multer for file handling, Box SDK for cloud storage, Monday.com API for job tracking
+- **Flow**: Upload → validate → ZIP → Box folder → Monday.com item → cleanup temp files
