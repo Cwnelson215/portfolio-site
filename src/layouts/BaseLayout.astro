@@ -6,9 +6,19 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
+  image?: string;
 }
 
-const { title, description = "Carter Nelson — Full-Stack Developer" } = Astro.props;
+const {
+  title,
+  description = "Carter Nelson — Full-Stack Developer",
+  image = "/og-image.png",
+} = Astro.props;
+
+const fullTitle = `${title} | Carter Nelson`;
+// Astro.site is set in astro.config.mjs; fall back gracefully for dev/preview.
+const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url).toString();
+const ogImage = new URL(image, Astro.site ?? Astro.url).toString();
 ---
 
 <!doctype html>
@@ -17,14 +27,30 @@ const { title, description = "Carter Nelson — Full-Stack Developer" } = Astro.
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-    <title>{title} | Carter Nelson</title>
+    <title>{fullTitle}</title>
     <meta name="view-transition" content="same-origin" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:site_name" content="Carter Nelson" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
   </head>
   <body class="min-h-screen flex flex-col">
+    <div class="fixed inset-0 -z-10 bg-grid grid-fade pointer-events-none" aria-hidden="true"></div>
     <Navigation />
     <main class="flex-1">
       <slot />

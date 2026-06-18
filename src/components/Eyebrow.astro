@@ -1,0 +1,27 @@
+---
+// Monospace eyebrow label with an optional command-line prefix ($ / //).
+// Standardizes the mono kicker used above headings across the site.
+interface Props {
+  prompt?: 'dollar' | 'slash' | 'none';
+  tone?: 'accent' | 'green' | 'orange' | 'purple' | 'muted';
+  as?: keyof HTMLElementTagNameMap;
+  class?: string;
+}
+
+const { prompt = 'none', tone = 'accent', as = 'p', class: className = '' } = Astro.props;
+
+const toneClasses: Record<string, string> = {
+  accent: 'text-accent',
+  green: 'text-accent-green',
+  orange: 'text-accent-orange',
+  purple: 'text-accent-purple',
+  muted: 'text-text-muted',
+};
+
+const prefix = prompt === 'dollar' ? '$ ' : prompt === 'slash' ? '// ' : '';
+const Tag = as;
+---
+
+<Tag class:list={['font-mono text-sm uppercase tracking-wider', toneClasses[tone], className]}>
+  {prefix && <span class="text-text-muted select-none" aria-hidden="true">{prefix}</span>}<slot />
+</Tag>

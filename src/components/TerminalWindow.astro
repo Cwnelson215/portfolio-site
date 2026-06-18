@@ -1,0 +1,24 @@
+---
+// Reusable terminal-window frame: a titlebar with traffic-light dots and a
+// monospace path/title, wrapping arbitrary slotted content.
+interface Props {
+  title?: string;
+  class?: string;
+}
+
+const { title = '~', class: className = '' } = Astro.props;
+---
+
+<div class:list={['term-window', className]}>
+  <div class="term-titlebar">
+    <span class="flex items-center gap-1.5" aria-hidden="true">
+      <span class="term-dot bg-accent-orange/80"></span>
+      <span class="term-dot bg-accent-green/80"></span>
+      <span class="term-dot bg-primary/80"></span>
+    </span>
+    <span class="font-mono text-xs text-text-muted">{title}</span>
+  </div>
+  <div class="p-6 sm:p-8">
+    <slot />
+  </div>
+</div>

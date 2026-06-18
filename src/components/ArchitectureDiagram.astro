@@ -1,0 +1,103 @@
+---
+// Self-hosted k3s homelab topology, rendered as themeable HTML/CSS so it stays
+// responsive and matches the site palette. Decorative — the real content is the
+// sr-only description below for screen readers.
+const apps = [
+  { name: 'pantry-bot', ns: 'pantry-bot', status: 'live' },
+  { name: 'detailing', ns: 'detailing', status: 'live' },
+  { name: 'zombie-app', ns: 'zombie-app', status: 'pending' },
+  { name: 'sprinkler', ns: 'sprinkler-service', status: 'pending' },
+];
+
+const Arrow = '↓';
+---
+
+<figure
+  role="img"
+  aria-label="Architecture of the self-hosted k3s homelab: public traffic flows from Cloudflare DNS through a home-router port-forward into the bulbasaur node, hits Traefik ingress with TLS from cert-manager, reaches per-namespace application pods, which talk to a shared CloudNativePG Postgres cluster. Separately, GitHub Actions builds images to GHCR and deploys over Tailscale with kustomize."
+  class="not-prose border border-surface-lighter rounded-sharp bg-gradient-to-br from-surface-light to-surface p-6 sm:p-8"
+>
+  <div class="flex flex-col items-center gap-3 text-center">
+    <!-- Edge -->
+    <div class="w-full max-w-md rounded-sharp border border-surface-lighter bg-surface px-4 py-3">
+      <p class="text-sm font-medium">Cloudflare DNS <span class="text-text-muted font-normal">— cwnel.com (DNS-only)</span></p>
+    </div>
+    <span class="text-accent text-lg leading-none" aria-hidden="true">{Arrow}</span>
+    <div class="w-full max-w-md rounded-sharp border border-surface-lighter bg-surface px-4 py-3">
+      <p class="text-sm font-medium">Home router <span class="text-text-muted font-normal">— WAN port-forward</span></p>
+    </div>
+    <span class="text-accent text-lg leading-none" aria-hidden="true">{Arrow}</span>
+
+    <!-- Cluster -->
+    <div class="w-full rounded-sharp border border-accent/30 bg-accent/5 p-4 sm:p-6">
+      <p class="text-xs font-mono uppercase tracking-wider text-accent mb-4">
+        bulbasaur · k3s v1.34 (single node)
+      </p>
+
+      <div class="flex flex-col items-center gap-3">
+        <!-- Ingress + TLS -->
+        <div class="flex flex-wrap justify-center gap-3 w-full">
+          <div class="flex-1 min-w-[140px] rounded-sharp border border-accent/40 bg-surface px-4 py-3">
+            <p class="text-sm font-medium text-accent">Traefik</p>
+            <p class="text-xs text-text-muted">ingress</p>
+          </div>
+          <div class="flex-1 min-w-[140px] rounded-sharp border border-accent/40 bg-surface px-4 py-3">
+            <p class="text-sm font-medium text-accent">cert-manager</p>
+            <p class="text-xs text-text-muted">Let's Encrypt · DNS-01</p>
+          </div>
+        </div>
+        <span class="text-accent-green text-lg leading-none" aria-hidden="true">{Arrow}</span>
+
+        <!-- App pods -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+          {apps.map((app) => (
+            <div
+              class:list={[
+                'rounded-sharp border px-3 py-3',
+                app.status === 'live'
+                  ? 'border-accent-green/40 bg-accent-green/5'
+                  : 'border-dashed border-surface-lighter bg-surface/50',
+              ]}
+            >
+              <p class:list={['text-sm font-medium', app.status === 'live' ? 'text-accent-green' : 'text-text-muted']}>
+                {app.name}
+              </p>
+              <p class="text-[10px] font-mono text-text-muted mt-0.5">
+                {app.status === 'live' ? 'pod · live' : 'pod · pending'}
+              </p>
+            </div>
+          ))}
+        </div>
+        <span class="text-accent-purple text-lg leading-none" aria-hidden="true">{Arrow}</span>
+
+        <!-- Data -->
+        <div class="w-full max-w-md rounded-sharp border border-accent-purple/40 bg-accent-purple/5 px-4 py-3">
+          <p class="text-sm font-medium text-accent-purple">CloudNativePG · platform-pg</p>
+          <p class="text-xs text-text-muted">Shared Postgres — per-app DBs &amp; roles</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- CI/CD lane -->
+    <span class="text-primary text-lg leading-none rotate-180 sm:rotate-0" aria-hidden="true">↻</span>
+    <div class="w-full rounded-sharp border border-primary/30 bg-primary/5 px-4 py-3">
+      <p class="text-xs font-mono uppercase tracking-wider text-primary mb-2">CI / CD</p>
+      <p class="text-sm text-text-muted">
+        <span class="text-text font-medium">GitHub Actions</span> → build image → <span class="text-text font-medium">GHCR</span> (public)
+        → join tailnet via <span class="text-text font-medium">Tailscale</span> → <code class="font-mono text-xs text-text">kubectl apply -k</code>
+      </p>
+    </div>
+  </div>
+
+  <figcaption class="sr-only">
+    Public traffic resolves through Cloudflare DNS for cwnel.com (DNS-only, no proxy), enters
+    through a home-router WAN port-forward, and reaches the single-node bulbasaur k3s cluster.
+    Traefik handles ingress while cert-manager issues TLS certificates from Let's Encrypt using
+    the DNS-01 challenge. Requests route to per-namespace application pods — pantry-bot and
+    detailing are live; zombie-app and sprinkler-service are pending a Postgres rewrite. Apps
+    share a single CloudNativePG-managed Postgres cluster (platform-pg) with per-app databases
+    and roles. Deployment is GitOps-style: GitHub Actions builds an image, pushes it to the
+    public GitHub Container Registry, joins the tailnet over Tailscale, and applies kustomize
+    manifests to the cluster.
+  </figcaption>
+</figure>

@@ -1,8 +1,14 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TechBadge from '../components/TechBadge.astro';
+import ArchitectureDiagram from '../components/ArchitectureDiagram.astro';
+import TerminalWindow from '../components/TerminalWindow.astro';
+import Eyebrow from '../components/Eyebrow.astro';
 
-const techStack = ['Pulumi', 'TypeScript', 'AWS ECS', 'AWS ALB', 'AWS RDS', 'Fargate Spot', 'Route53', 'ACM', 'Docker'];
+const techStack = [
+  'Pulumi', 'AWS ECS', 'AWS ALB', 'AWS RDS', 'Fargate Spot',
+  'k3s', 'CloudNativePG', 'cert-manager', 'Traefik', 'Tailscale', 'GHCR',
+];
 
 const costBreakdown = [
   { resource: 'ALB (shared)', cost: '~$16/mo', note: 'Split across all apps' },
@@ -11,83 +17,120 @@ const costBreakdown = [
   { resource: 'Route53 + ACM', cost: '~$1/mo', note: 'DNS + free TLS' },
   { resource: 'NAT Gateway', cost: '$0', note: 'Avoided entirely' },
 ];
+
+const migration = {
+  live: {
+    label: 'Migrated & live on k3s',
+    tone: 'green',
+    apps: ['pantry-bot', 'detailing'],
+  },
+  blocked: {
+    label: 'Pending a Postgres rewrite',
+    tone: 'orange',
+    apps: ['zombieApp (Mongo → Postgres)', 'sprinklerService (Atlas → Postgres)'],
+  },
+  aws: {
+    label: 'Staying on AWS for now',
+    tone: 'muted',
+    apps: ['fangorn', 'terrafactorem', '10xlegal-prototype', 'gradient'],
+  },
+};
 ---
 
-<BaseLayout title="Infrastructure" description="Two-tier AWS platform hosting multiple applications at minimal cost.">
+<BaseLayout title="Infrastructure" description="From a cost-optimized two-tier AWS platform to a self-hosted k3s homelab — the infrastructure behind every project.">
   <article class="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
     <header class="mb-16">
-      <p class="font-mono text-accent text-sm mb-4">Platform Engineering</p>
+      <Eyebrow prompt="slash" tone="accent" class="mb-4">Platform Engineering</Eyebrow>
       <h1 class="text-4xl sm:text-5xl font-bold mb-4">The Infrastructure Behind Everything</h1>
       <p class="text-xl text-text-muted mb-6 leading-relaxed">
-        A two-tier Pulumi IaC platform that hosts multiple containerized applications on shared AWS resources. This is the infrastructure that deploys every project in this portfolio.
+        Every project in this portfolio runs on infrastructure I designed and operate myself — no
+        managed PaaS. That platform is mid-evolution: it started as a cost-optimized two-tier AWS
+        deployment, and it's now migrating to a self-hosted Kubernetes cluster running on a home
+        server. Here's both acts.
       </p>
       <div class="flex flex-wrap gap-2 mb-6">
         {techStack.map((t) => <TechBadge name={t} />)}
       </div>
-      <a href="https://github.com/Cwnelson215/portfolio-infra" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 bg-surface-lighter rounded-lg text-sm font-medium hover:bg-primary/20 transition-colors">
-        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+      <a href="https://github.com/Cwnelson215/portfolio-infra" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2 bg-surface-lighter rounded-sharp text-sm font-medium hover:bg-primary/20 transition-colors">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
         View Source
       </a>
     </header>
 
+    <!-- ───────────────────────── ACT I ───────────────────────── -->
+    <div class="mb-12">
+      <Eyebrow prompt="slash" tone="muted" class="!tracking-[0.2em] mb-2">Act I</Eyebrow>
+      <h2 class="text-3xl font-bold">The AWS Platform</h2>
+      <p class="text-text-muted mt-2">Where it started — a shared, cost-engineered AWS deployment.</p>
+    </div>
+
     <section class="mb-16">
-      <h2 class="text-2xl font-bold mb-4 text-accent">Why Build a Platform?</h2>
+      <h3 class="text-xl font-bold mb-4 text-accent">Why Build a Platform?</h3>
       <p class="text-text-muted leading-relaxed mb-4">
-        Most portfolio projects deploy to Vercel, Heroku, or Railway. That's fine — but it doesn't demonstrate infrastructure knowledge. I wanted to show that I understand the systems <em>underneath</em> the deployment button.
+        Most portfolio projects deploy to Vercel, Heroku, or Railway. That's fine — but it doesn't
+        demonstrate infrastructure knowledge. I wanted to show that I understand the systems
+        <em>underneath</em> the deployment button.
       </p>
       <p class="text-text-muted leading-relaxed">
-        The result: a shared platform where adding a new app means writing a small Pulumi project and a Dockerfile. The platform handles VPC, load balancing, TLS, DNS, logging, and container orchestration.
+        The result: a shared platform where adding a new app means writing a small Pulumi project
+        and a Dockerfile. The platform handles VPC, load balancing, TLS, DNS, logging, and
+        container orchestration.
       </p>
     </section>
 
     <section class="mb-16">
-      <h2 class="text-2xl font-bold mb-8 text-accent">Two-Tier Architecture</h2>
+      <h3 class="text-xl font-bold mb-8 text-accent">Two-Tier Architecture</h3>
       <div class="grid sm:grid-cols-2 gap-6">
-        <div class="border border-accent/30 rounded-xl p-6 bg-accent/5">
-          <h3 class="text-lg font-bold mb-3 text-accent">Platform Stack</h3>
+        <div class="border border-accent/30 rounded-sharp p-6 bg-accent/5">
+          <h4 class="text-lg font-bold mb-3 text-accent">Platform Stack</h4>
           <p class="text-sm text-text-muted mb-4">Deployed once, shared by all apps</p>
           <ul class="space-y-2 text-sm text-text-muted">
-            <li class="flex items-center gap-2"><span class="text-accent">&#9654;</span> VPC (2 public + 2 private subnets, 2 AZs)</li>
-            <li class="flex items-center gap-2"><span class="text-accent">&#9654;</span> Internet-facing ALB (HTTPS, TLS 1.2+)</li>
-            <li class="flex items-center gap-2"><span class="text-accent">&#9654;</span> ECS cluster (Fargate + Fargate Spot)</li>
-            <li class="flex items-center gap-2"><span class="text-accent">&#9654;</span> Shared IAM roles (task + execution)</li>
-            <li class="flex items-center gap-2"><span class="text-accent">&#9654;</span> RDS PostgreSQL 15 (optional)</li>
-            <li class="flex items-center gap-2"><span class="text-accent">&#9654;</span> Route53 + ACM + CloudWatch</li>
+            <li class="flex items-center gap-2"><span class="text-accent" aria-hidden="true">&#9654;</span> VPC (2 public + 2 private subnets, 2 AZs)</li>
+            <li class="flex items-center gap-2"><span class="text-accent" aria-hidden="true">&#9654;</span> Internet-facing ALB (HTTPS, TLS 1.2+)</li>
+            <li class="flex items-center gap-2"><span class="text-accent" aria-hidden="true">&#9654;</span> ECS cluster (Fargate + Fargate Spot)</li>
+            <li class="flex items-center gap-2"><span class="text-accent" aria-hidden="true">&#9654;</span> Shared IAM roles (task + execution)</li>
+            <li class="flex items-center gap-2"><span class="text-accent" aria-hidden="true">&#9654;</span> RDS PostgreSQL 15 (optional)</li>
+            <li class="flex items-center gap-2"><span class="text-accent" aria-hidden="true">&#9654;</span> Route53 + ACM + CloudWatch</li>
           </ul>
         </div>
-        <div class="border border-accent-green/30 rounded-xl p-6 bg-accent-green/5">
-          <h3 class="text-lg font-bold mb-3 text-accent-green">App Stacks</h3>
+        <div class="border border-accent-green/30 rounded-sharp p-6 bg-accent-green/5">
+          <h4 class="text-lg font-bold mb-3 text-accent-green">App Stacks</h4>
           <p class="text-sm text-text-muted mb-4">Per-application, in separate repos</p>
           <ul class="space-y-2 text-sm text-text-muted">
-            <li class="flex items-center gap-2"><span class="text-accent-green">&#9654;</span> ECR repo (lifecycle: last 10 images)</li>
-            <li class="flex items-center gap-2"><span class="text-accent-green">&#9654;</span> Security group (ALB ingress only)</li>
-            <li class="flex items-center gap-2"><span class="text-accent-green">&#9654;</span> ALB target group + listener rule</li>
-            <li class="flex items-center gap-2"><span class="text-accent-green">&#9654;</span> ECS task definition + service</li>
-            <li class="flex items-center gap-2"><span class="text-accent-green">&#9654;</span> StackReference to platform outputs</li>
-            <li class="flex items-center gap-2"><span class="text-accent-green">&#9654;</span> GitHub Actions deploy workflow</li>
+            <li class="flex items-center gap-2"><span class="text-accent-green" aria-hidden="true">&#9654;</span> ECR repo (lifecycle: last 10 images)</li>
+            <li class="flex items-center gap-2"><span class="text-accent-green" aria-hidden="true">&#9654;</span> Security group (ALB ingress only)</li>
+            <li class="flex items-center gap-2"><span class="text-accent-green" aria-hidden="true">&#9654;</span> ALB target group + listener rule</li>
+            <li class="flex items-center gap-2"><span class="text-accent-green" aria-hidden="true">&#9654;</span> ECS task definition + service</li>
+            <li class="flex items-center gap-2"><span class="text-accent-green" aria-hidden="true">&#9654;</span> StackReference to platform outputs</li>
+            <li class="flex items-center gap-2"><span class="text-accent-green" aria-hidden="true">&#9654;</span> GitHub Actions deploy workflow</li>
           </ul>
         </div>
       </div>
     </section>
 
     <section class="mb-16">
-      <h2 class="text-2xl font-bold mb-4 text-accent">App Contract</h2>
+      <h3 class="text-xl font-bold mb-4 text-accent">App Contract</h3>
       <p class="text-text-muted mb-4">Every application on this platform must satisfy two requirements:</p>
-      <div class="bg-surface-light rounded-xl p-6 font-mono text-sm">
-        <p class="text-accent-green mb-2">1. Listen on the configured containerPort (default 3000)</p>
-        <p class="text-accent-green">2. Expose GET /health returning HTTP 200</p>
-      </div>
+      <TerminalWindow title="app-contract.sh">
+        <div class="font-mono text-sm">
+          <p class="text-text-muted"><span aria-hidden="true"># </span>1. Listen on the configured containerPort (default 3000)</p>
+          <p class="text-accent-green mb-4">EXPOSE 3000</p>
+          <p class="text-text-muted"><span aria-hidden="true"># </span>2. Expose GET /health returning HTTP 200</p>
+          <p class="text-accent-green">GET /health → 200 OK</p>
+        </div>
+      </TerminalWindow>
       <p class="text-text-muted mt-4 text-sm">
-        That's it. The platform handles everything else — TLS termination, DNS routing, log aggregation, container orchestration, and health monitoring.
+        That's it. The platform handles everything else — TLS termination, DNS routing, log
+        aggregation, container orchestration, and health monitoring.
       </p>
     </section>
 
     <section class="mb-16">
-      <h2 class="text-2xl font-bold mb-8 text-accent-orange">Cost Optimization</h2>
+      <h3 class="text-xl font-bold mb-8 text-accent-orange">Cost Optimization</h3>
       <p class="text-text-muted mb-6">
         Multiple applications running on AWS for <strong class="text-text">$25-40/month</strong>. Here's how:
       </p>
-      <div class="border border-surface-lighter rounded-xl overflow-hidden">
+      <div class="border border-surface-lighter rounded-sharp overflow-hidden">
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-surface-lighter bg-surface-light">
@@ -109,22 +152,102 @@ const costBreakdown = [
       </div>
     </section>
 
-    <section class="mb-16">
-      <h2 class="text-2xl font-bold mb-6 text-accent">Key Decisions</h2>
+    <section class="mb-20">
+      <h3 class="text-xl font-bold mb-6 text-accent">Key Decisions</h3>
       <div class="space-y-6">
-        <div class="border border-surface-lighter rounded-lg p-6">
-          <h3 class="text-lg font-semibold mb-2">Pulumi over Terraform</h3>
+        <div class="border border-surface-lighter rounded-sharp p-6">
+          <h4 class="text-lg font-semibold mb-2">Pulumi over Terraform</h4>
           <p class="text-text-muted">TypeScript for infrastructure means real loops, conditionals, and type checking. The StackReference pattern for cross-stack communication is cleaner than Terraform remote state.</p>
         </div>
-        <div class="border border-surface-lighter rounded-lg p-6">
-          <h3 class="text-lg font-semibold mb-2">Fargate Spot with fallback</h3>
+        <div class="border border-surface-lighter rounded-sharp p-6">
+          <h4 class="text-lg font-semibold mb-2">Fargate Spot with fallback</h4>
           <p class="text-text-muted">Portfolio apps are fault-tolerant — brief interruptions are acceptable. This cuts compute costs by ~70% compared to on-demand Fargate, with automatic fallback to on-demand if Spot capacity is unavailable.</p>
         </div>
-        <div class="border border-surface-lighter rounded-lg p-6">
-          <h3 class="text-lg font-semibold mb-2">No NAT Gateway</h3>
+        <div class="border border-surface-lighter rounded-sharp p-6">
+          <h4 class="text-lg font-semibold mb-2">No NAT Gateway</h4>
           <p class="text-text-muted">NAT Gateways cost ~$32/month minimum. By placing containers in public subnets, we avoid this cost entirely. The security tradeoff is acceptable for portfolio workloads.</p>
         </div>
       </div>
+    </section>
+
+    <!-- ───────────────────────── ACT II ───────────────────────── -->
+    <div class="mb-12 pt-12 border-t border-surface-lighter">
+      <Eyebrow prompt="slash" tone="muted" class="!tracking-[0.2em] mb-2">Act II — in progress</Eyebrow>
+      <h2 class="text-3xl font-bold">Self-Hosting on k3s</h2>
+      <p class="text-text-muted mt-2">Where it's going — bringing the platform home onto a single-node Kubernetes cluster.</p>
+    </div>
+
+    <section class="mb-12">
+      <h3 class="text-xl font-bold mb-4 text-accent">Why Move Off AWS?</h3>
+      <p class="text-text-muted leading-relaxed mb-4">
+        The AWS platform works, but it's a recurring bill for workloads that don't need the cloud's
+        elasticity. I'm migrating the stateful, always-on apps onto <strong class="text-text">k3s</strong>
+        running on a home server (<code class="font-mono text-sm text-text">bulbasaur</code>) — trading a
+        monthly invoice for hands-on Kubernetes operations and full control of the stack.
+      </p>
+      <p class="text-text-muted leading-relaxed">
+        It's also the more honest demonstration: anyone can <code class="font-mono text-sm text-text">terraform apply</code>
+        a managed service. Running your own ingress, TLS automation, Postgres operator, and GitOps
+        pipeline on bare metal is where the real systems knowledge lives.
+      </p>
+    </section>
+
+    <section class="mb-16">
+      <ArchitectureDiagram />
+    </section>
+
+    <section class="mb-16">
+      <h3 class="text-xl font-bold mb-6 text-accent">Key Decisions</h3>
+      <div class="space-y-6">
+        <div class="border border-surface-lighter rounded-sharp p-6">
+          <h4 class="text-lg font-semibold mb-2">CloudNativePG over Bitnami</h4>
+          <p class="text-text-muted">Postgres is run by the CloudNativePG operator — declarative <code class="font-mono text-sm text-text">Cluster</code>/<code class="font-mono text-sm text-text">Database</code> CRDs, automatic failover, WAL archiving, and point-in-time recovery. Chosen over the Bitnami chart to sidestep its Aug-2025 licensing change and to get k8s-native operations instead of a packaged container.</p>
+        </div>
+        <div class="border border-surface-lighter rounded-sharp p-6">
+          <h4 class="text-lg font-semibold mb-2">cert-manager via DNS-01</h4>
+          <p class="text-text-muted">TLS is issued by cert-manager from Let's Encrypt using the DNS-01 challenge against the Cloudflare API. DNS-01 doesn't care about inbound port availability — which matters while the home router's WAN configuration is still being sorted out.</p>
+        </div>
+        <div class="border border-surface-lighter rounded-sharp p-6">
+          <h4 class="text-lg font-semibold mb-2">GitOps over Tailscale</h4>
+          <p class="text-text-muted">Each app's GitHub Actions workflow builds an image, pushes it to the public GitHub Container Registry, joins the tailnet over Tailscale, and runs <code class="font-mono text-sm text-text">kubectl apply -k</code> against kustomize manifests. The cluster is never exposed to the public internet for administration.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mb-16">
+      <h3 class="text-xl font-bold mb-6 text-accent">Migration Status</h3>
+      <div class="grid sm:grid-cols-3 gap-4">
+        {Object.values(migration).map((group) => (
+          <div
+            class:list={[
+              'rounded-sharp border p-5',
+              group.tone === 'green' ? 'border-accent-green/30 bg-accent-green/5'
+                : group.tone === 'orange' ? 'border-accent-orange/30 bg-accent-orange/5'
+                : 'border-surface-lighter',
+            ]}
+          >
+            <h4
+              class:list={[
+                'text-sm font-semibold mb-3',
+                group.tone === 'green' ? 'text-accent-green'
+                  : group.tone === 'orange' ? 'text-accent-orange'
+                  : 'text-text-muted',
+              ]}
+            >
+              {group.label}
+            </h4>
+            <ul class="space-y-1.5">
+              {group.apps.map((app) => (
+                <li class="text-sm text-text-muted font-mono">{app}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="text-text-muted text-sm mt-6">
+        The AWS stacks stay authoritative until each app is verified on k3s — no app's cloud
+        resources come down until its self-hosted deploy is proven.
+      </p>
     </section>
 
     <div class="pt-8 border-t border-surface-lighter">

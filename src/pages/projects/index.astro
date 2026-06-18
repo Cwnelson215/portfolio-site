@@ -1,25 +1,52 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ProjectFilter from '../../components/ProjectFilter';
+import ProjectCard from '../../components/ProjectCard.astro';
+import Eyebrow from '../../components/Eyebrow.astro';
 import { getCollection } from 'astro:content';
 
 const projects = await getCollection('projects');
-const projectData = projects.map((p) => ({
-  slug: p.id,
-  title: p.data.title,
-  description: p.data.description,
-  tier: p.data.tier,
-  rank: p.data.rank,
-  tech: p.data.tech,
-}));
+const byRank = (a, b) => a.data.rank - b.data.rank;
+const flagship = projects.filter((p) => p.data.tier === '1').sort(byRank);
+const featured = projects.filter((p) => p.data.tier === '2').sort(byRank);
 ---
 
-<BaseLayout title="Projects" description="Full-stack projects spanning React, Next.js, Express, AWS, and more.">
+<BaseLayout title="Projects" description="Full-stack projects spanning React, Next.js, Express, AWS, and self-hosted Kubernetes.">
   <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
+    <Eyebrow prompt="dollar" class="mb-4">ls projects/</Eyebrow>
     <h1 class="text-4xl sm:text-5xl font-bold mb-4">Projects</h1>
-    <p class="text-xl text-text-muted mb-10 max-w-2xl">
-      Production applications and infrastructure — from enterprise SaaS prototypes to real-time games. Filter by technology to see relevant work.
+    <p class="text-xl text-text-muted mb-12 max-w-2xl">
+      Production applications and infrastructure — from enterprise SaaS prototypes to real-time
+      games. Each writeup covers the problem, the decisions, and what I'd change.
     </p>
-    <ProjectFilter client:visible projects={projectData} />
+
+    <div class="mb-16">
+      <Eyebrow as="h2" prompt="slash" tone="accent" class="mb-6">Flagship</Eyebrow>
+      <div class="grid sm:grid-cols-2 gap-6">
+        {flagship.map((project) => (
+          <ProjectCard
+            slug={project.id}
+            title={project.data.title}
+            description={project.data.description}
+            tier={project.data.tier}
+            tech={project.data.tech}
+          />
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <Eyebrow as="h2" prompt="slash" tone="muted" class="mb-6">Also Featured</Eyebrow>
+      <div class="grid sm:grid-cols-2 gap-6">
+        {featured.map((project) => (
+          <ProjectCard
+            slug={project.id}
+            title={project.data.title}
+            description={project.data.description}
+            tier={project.data.tier}
+            tech={project.data.tech}
+          />
+        ))}
+      </div>
+    </div>
   </section>
 </BaseLayout>

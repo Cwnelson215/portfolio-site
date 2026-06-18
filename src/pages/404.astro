@@ -1,0 +1,26 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TerminalWindow from '../components/TerminalWindow.astro';
+import Eyebrow from '../components/Eyebrow.astro';
+---
+
+<BaseLayout title="404 — Not Found" description="That page doesn't exist.">
+  <section class="max-w-2xl mx-auto px-4 sm:px-6 py-24 sm:py-32">
+    <TerminalWindow title="bash">
+      <Eyebrow prompt="dollar" tone="accent" class="mb-4">curl -I cwnel.com$PATH</Eyebrow>
+      <p class="font-mono text-sm text-accent-orange mb-6">HTTP/1.1 404 Not Found</p>
+      <h1 class="text-5xl sm:text-7xl font-bold mb-6">Page not found</h1>
+      <p class="text-lg text-text-muted mb-10 leading-relaxed">
+        This route returned a 404 — the one HTTP status the platform's health checks never want to see.
+      </p>
+      <div class="flex flex-wrap gap-4">
+        <a href="/" class="px-6 py-3 bg-primary text-white font-medium rounded-sharp hover:bg-primary-dark hover:glow-accent transition-all">
+          Back home
+        </a>
+        <a href="/projects" class="px-6 py-3 border border-surface-lighter text-text-muted font-medium rounded-sharp hover:bg-surface-light hover:text-text transition-colors">
+          View Projects
+        </a>
+      </div>
+    </TerminalWindow>
+  </section>
+</BaseLayout>

@@ -2,6 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Hero from '../components/Hero.astro';
 import ProjectCard from '../components/ProjectCard.astro';
+import Eyebrow from '../components/Eyebrow.astro';
 import { getCollection } from 'astro:content';
 
 const projects = await getCollection('projects');
@@ -13,9 +14,23 @@ const featured = projects
 <BaseLayout title="Home">
   <Hero />
 
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 mb-16">
+    <div class="inline-flex items-center gap-2.5 text-sm text-text-muted border border-surface-lighter rounded-sharp pl-2.5 pr-4 py-1.5">
+      <span class="relative flex h-2 w-2" aria-hidden="true">
+        <span class="absolute inline-flex h-full w-full rounded-full bg-accent-green opacity-75 animate-ping"></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-accent-green"></span>
+      </span>
+      <span class="font-mono text-xs text-accent-green"><span class="text-text-muted select-none" aria-hidden="true">$ </span>status</span>
+      <span>migrating my apps from AWS onto a self-hosted k3s cluster</span>
+    </div>
+  </div>
+
   <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-    <div class="flex items-center justify-between mb-8">
-      <h2 class="text-3xl font-bold">Featured Projects</h2>
+    <div class="flex items-end justify-between mb-8">
+      <div>
+        <Eyebrow prompt="slash" tone="muted" class="mb-2">featured</Eyebrow>
+        <h2 class="text-3xl font-bold">Featured Projects</h2>
+      </div>
       <a href="/projects" class="text-sm text-primary hover:text-primary-dark transition-colors font-medium">
         View all &rarr;
       </a>
@@ -34,19 +49,19 @@ const featured = projects
   </section>
 
   <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-    <div class="border border-surface-lighter rounded-xl p-8 sm:p-12 bg-gradient-to-br from-surface-light to-surface">
+    <div class="border border-surface-lighter rounded-sharp p-8 sm:p-12 bg-gradient-to-br from-surface-light to-surface">
       <div class="flex items-start gap-4 mb-6">
-        <div class="p-3 bg-accent/10 rounded-lg">
+        <div class="p-3 bg-accent/10 rounded-sharp">
           <svg class="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
         </div>
         <div>
           <h2 class="text-2xl font-bold mb-2">I Build the Platform, Not Just the App</h2>
           <p class="text-text-muted leading-relaxed mb-4">
-            Most developers deploy to Vercel or Heroku. I designed and built a two-tier AWS platform with Pulumi that hosts multiple applications on a shared ALB, ECS cluster, and RDS instance — all for $25-40/month.
+            Most developers deploy to Vercel or Heroku. I designed a two-tier AWS platform with Pulumi that hosts every app in this portfolio for $25-40/month — and I'm now migrating it onto a self-hosted Kubernetes cluster running on my own hardware.
           </p>
           <a href="/infrastructure" class="inline-flex items-center gap-2 text-accent hover:text-accent/80 transition-colors font-medium">
-            See the infrastructure story
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            Read the AWS &rarr; k3s migration story
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
           </a>
         </div>
       </div>
