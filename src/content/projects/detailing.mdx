@@ -1,0 +1,42 @@
+---
+title: "Detailing"
+description: "Full-stack car-detailing booking platform with online scheduling, an admin dashboard, encrypted customer chat, and transactional email — deployed on a self-hosted k3s cluster."
+tier: "1"
+rank: 4
+tech: ["Next.js 14", "TypeScript", "PostgreSQL", "Drizzle ORM", "Docker", "Kubernetes", "k3s", "CloudNativePG", "Traefik", "cert-manager", "GitHub Actions"]
+github: "https://github.com/Cwnelson215/detailingScheduler"
+live: "https://detailing.cwnel.com"
+featured: true
+problem: "Booking a car detail usually means a round of phone tag — checking the owner's availability, agreeing on a drop-off time, and confirming the price for your vehicle. Customers want to browse services, see pricing for their vehicle size, and lock in a slot online in minutes, while the owner needs an organized dashboard instead of a notebook of voicemails."
+decisions:
+  - title: "PGlite for zero-config local dev"
+    description: "Local development runs an embedded Postgres (PGlite) inside the app, so `npm run dev` needs no external database or Docker. Production points the same Drizzle schema at CloudNativePG-managed Postgres in the cluster — identical SQL dialect, zero setup friction."
+  - title: "Concurrency-safe booking with Drizzle"
+    description: "Each drop-off window holds exactly one car. A partial unique index on (date, dropoff_window) where status != 'cancelled', combined with a transaction advisory lock, makes double-booking impossible even under simultaneous submissions — enforced at the database, not in application code."
+  - title: "Self-hosted on k3s instead of AWS"
+    description: "Ships via Docker → GitHub Container Registry → GitHub Actions → `kubectl apply -k` onto a home k3s cluster, with Traefik ingress and cert-manager/Let's Encrypt TLS. Mirrors the broader migration off AWS and removes recurring cloud cost for a low-traffic small-business site."
+features:
+  - "Five-step online booking with admin-controlled date and drop-off-window availability"
+  - "Self-service lookup by Job ID + email to reschedule, cancel, or edit a booking"
+  - "Live customer–owner chat, encrypted at rest (AES-256-GCM), over Server-Sent Events"
+  - "Admin dashboard: stats, bookings, services, schedule, business settings, and messages"
+  - "Transactional email via Resend (customer confirmation + owner notification) with graceful degradation when unconfigured"
+  - "Daily reminder CronJob that emails upcoming-appointment reminders"
+wouldChange: "Rate limiting currently lives in memory and resets on every deploy — I'd move it into Postgres so the brute-force window survives restarts. I'd also add automated end-to-end booking tests to cover the availability and concurrency logic, which is the riskiest part of the system."
+---
+
+## Architecture
+
+A Next.js 14 (App Router) application backed by PostgreSQL, built for a single-operator detailing business:
+
+- **Frontend + API**: Next.js 14 App Router with TypeScript and server actions; Tailwind + Radix UI for accessible components
+- **Database**: PostgreSQL via Drizzle ORM (type-safe schema + migrations); PGlite embedded for local dev
+- **Auth**: next-auth with a single bcrypt-hashed admin password stored in the database
+- **Email**: Resend for transactional mail, with a daily reminder CronJob
+- **Infrastructure**: Docker image on GHCR, deployed to a self-hosted k3s cluster with kustomize, Traefik ingress, and cert-manager TLS
+
+## Notable Engineering
+
+- **Booking integrity** — availability is an admin-curated allowlist of dates, each with its own morning/evening windows. A partial unique index plus a transaction advisory lock guarantees one car per window even under concurrent requests.
+- **Encrypted messaging** — customers and the owner exchange messages tied to a booking, stored AES-256-GCM-encrypted and streamed live to the browser over Server-Sent Events.
+- **Self-service handles** — each booking gets an unguessable 8-character Job ID; a Job-ID-plus-email lookup (timing-safe, rate-limited) lets customers manage their own appointment without an account.
