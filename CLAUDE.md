@@ -28,6 +28,7 @@ npm run preview    # Serve the built dist/ locally
   - `projects/` — secondary write-ups (everything else), listed under `projects/`
 - Layout is an "IDE shell" (design B1): `BaseLayout.astro` = file-tree `Sidebar.astro` + tab strip + status bar; theme tokens in `src/styles/global.css`
 - Balloon is client work: keep `log/balloon.mdx` generic — never name the employer, titles, figures or catalog size
+- `public/resume.pdf` is deliberately an older résumé without the employer name; don't replace it with the current `~/Dev/resume` PDF (it names the employer and has Balloon figures)
 - `src/styles/` — Tailwind / global CSS
 - `public/` — static assets served as-is
 - `dist/` — build output (generated)

@@ -1,63 +1,57 @@
 ---
-title: "Four roles, one case file"
+title: "Looking up a court case without a records request"
 project: "10xLegal"
-summary: "A legal case-tracking prototype on React 19, Express 5 and PostgreSQL: four user roles, documents, deadlines, a spreadsheet import pipeline for public court records, and 22 analytics charts."
+summary: "A case lookup dashboard over public court records, built on React 19, Express 5 and PostgreSQL: search by case number, attorney or court, attorney and judge profiles, and 22 analytics charts."
 category: "full-stack"
 order: 3
 pinned: false
 tech: ["react", "typescript", "express", "postgresql", "zod", "jwt", "vitest", "recharts"]
 stats:
   - { label: "tests", value: "219" }
-  - { label: "tables", value: "11" }
   - { label: "charts", value: "22" }
-  - { label: "roles", value: "4" }
+  - { label: "tables", value: "11" }
+  - { label: "weeks", value: "12" }
 github: "https://github.com/Cwnelson215/10xlegal-prototype"
 ---
 
 ## The problem
 
-10X-Legal is a case-tracking dashboard for legal work, built as a prototype over about twelve weeks, from January to April 2026. It holds cases, the attorneys and judges attached to them, deadlines, and uploaded documents. On top of that sits an analytics layer that turns the case data into charts. The data is publicly available court records, imported from the spreadsheets the courts publish.
+Court data is public, but public isn't the same as usable. The records 10X-Legal works from come out as multi-sheet spreadsheets: district court sentencing data, district court attorney data and justice court data. Finding one case means scrolling a workbook. Answering "how often does this attorney win?" or "how long does this judge take to close a case?" means building a pivot table by hand.
 
-The app has four kinds of user: clients, lawyers, legal officials and admins. They need to see the same case file, but they shouldn't all be able to change it in the same ways. Most of the interesting design work came from that requirement and from getting messy spreadsheets into a clean relational schema.
+10X-Legal is a prototype dashboard that puts those records behind a search box. It was built over about twelve weeks, from January to April 2026. You can look up a case, follow it to the attorneys and judge attached to it, and see charts for the whole dataset or any slice of it.
 
 ## How it works
 
-The frontend is a React 19 single-page app built with Vite and TypeScript in strict mode, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` turned on. Styling is Bootstrap 5. Auth state lives in a React Context. Every HTTP call goes through one API client in `src/api/client.ts`, which attaches the JWT and sends the user back to the login page on a 401. Each resource has its own small service module on top of that client.
+**Lookup.** The dashboard has three search fields: case number, attorney name (prosecution or defense) and court. They combine, so "this attorney, in this court" is one query. Each result opens a case page with the case information, the prosecution and defense attorneys, and the judge. Attorney and judge names link to profile pages that list every case they appear on. Attorney profiles add a performance section with conviction outcomes and cases over time.
 
-The backend is an Express 5 REST API over PostgreSQL, using a `pg` connection pool. Request bodies are checked with Zod schemas before they reach a handler. The schema has 11 tables, covering users, refresh tokens, law firms, attorneys, judges, cases, a case-to-attorney join table, documents, deadlines, import history and an audit log. It is created by `runSchema()` when the server starts, and there's no separate migration tool. Changes to the schema are idempotent `ALTER TABLE ... IF NOT EXISTS` statements in the same file.
+**Analytics.** The analytics page has 22 Recharts charts across four tabs: overview, cases, attorneys and judges. They cover things like case status, charge distribution, sentence length, time to disposition, court throughput, judge caseload and outcomes, and attorney win rates. One shared filter context drives every chart. Clicking a bar or slice opens a modal listing the cases behind it, so a chart is always a way back into the lookup.
 
-The analytics page has 22 Recharts charts across four tabs (overview, cases, attorneys and judges). A shared filter context drives every chart, and clicking a chart opens a modal listing the cases behind it.
+**Stack.** The frontend is a React 19 single-page app built with Vite and TypeScript in strict mode, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` turned on. Every HTTP call goes through one API client that attaches the JWT and sends the user to the login page on a 401. The backend is an Express 5 REST API over PostgreSQL. Request bodies are validated with Zod before they reach a handler. The schema has 11 tables, including cases, attorneys, judges, law firms, a case-to-attorney join table, import history and an audit log.
 
 ## Decisions worth explaining
 
-**Admin is a separate tier, not just a fourth label.** All four roles share one `users` table and one login form. You pick a role when you log in, and the query accepts a match on that role or on `admin`. Registration only allows the three non-admin roles, so self-service signup can't create an admin. The admin API is fenced off as a whole router:
+**Imports that fill gaps instead of overwriting.** The courts publish new dumps over time, and each one overlaps the last. Admins upload a workbook in the browser, where `parseFile.ts` and `transformCSAM.ts` recognize the sheets and turn them into rows. The server then upserts each row. Two lessons from the real data shaped that upsert. First, the same case number shows up in different districts, so the unique key is `(case_number, district_number)` instead of `case_number` alone. Second, a later dump shouldn't erase a value an admin has already corrected. So the conflict clause only writes a field when the stored value is empty:
 
-```ts
-function requireAdmin(req: Request, res: Response, next: NextFunction): void {
-  if (req.user?.role !== 'admin') {
-    apiError(res, 'Admin access required', 403);
-    return;
-  }
-  next();
-}
-
-router.use(authenticate, requireAdmin);
+```sql
+ON CONFLICT (case_number, district_number) DO UPDATE SET
+  title = CASE WHEN cases.title = '' THEN EXCLUDED.title ELSE cases.title END,
+  ...
 ```
 
-Promoting a user to admin takes one more step: the acting admin has to re-enter a separate admin password, which is stored as its own bcrypt hash. Every role change is written to the audit log. The `authenticate` middleware also loads the user from the database on each request instead of trusting the role inside the JWT. As a result, a demotion takes effect on the user's next request, not when their token expires.
+Attorney names are normalized from "Last, First" to title-cased "First Last", so one person doesn't turn into two profiles. Every import is logged to `import_history`.
 
-**Rotating refresh tokens, stored server-side.** Access tokens are JWTs that expire after 24 hours. Refresh tokens are random UUIDs stored in `refresh_tokens` with a seven-day expiry. Each refresh deletes the old token and issues a new one, and logging out deletes all of a user's tokens. The `/api/auth` routes also get a stricter rate limit than the rest of the API: 20 requests per 15 minutes in production, compared with 100.
+**Reading is public; changing things isn't.** Because the data is already public, case lookups don't require an account. Logging in is for corrections: assigning a judge or attorney to a case, or editing case details. Admins sit in a separate tier. The admin API is one router behind `authenticate` and `requireAdmin`, self-service registration can't create an admin, and promoting a user requires re-entering a separate admin password. Every admin action is written to the audit log. The `authenticate` middleware loads the user from the database on each request instead of trusting the role inside the JWT, so a demotion takes effect immediately.
 
-**Imports that fill gaps instead of overwriting.** Court data arrives as repeated spreadsheet dumps. Admins upload them in the browser, where `parseFile.ts` and `transformCSAM.ts` turn the multi-sheet workbooks into rows. The server then upserts each row. Two lessons from real data shaped that upsert. First, the same case number can appear in different districts, so the unique key is `(case_number, district_number)` instead of `case_number` alone. Second, a later dump shouldn't erase values an admin has already filled in. So the conflict clause only writes a field when the stored value is empty, using `CASE WHEN cases.title = '' THEN EXCLUDED.title ELSE cases.title END`. Attorney names are also normalized from "Last, First" to title-cased "First Last" so the same person doesn't appear twice.
+**Rotating refresh tokens, stored server-side.** Access tokens are JWTs that expire after 24 hours. Refresh tokens are random UUIDs in a `refresh_tokens` table with a seven-day expiry. Each refresh deletes the old token and issues a new one, and logging out deletes all of a user's tokens. The auth routes get a stricter rate limit than the rest of the API.
 
 ## Testing and deployment
 
-There are 219 tests: 180 frontend tests in Vitest with jsdom, and 39 backend tests that run against a real Postgres database. The backend tests share their seed helpers with the dev seed script, so test fixtures and local data don't drift apart. CI runs type checks and both test suites on every pull request, with a Postgres 16 service container for the backend job.
+There are 219 tests: 180 frontend tests in Vitest with jsdom, and 39 backend tests that run against a real Postgres database. The backend tests share seed helpers with the dev seed script, so fixtures and local data don't drift apart. CI runs type checks and both suites on every pull request, with a Postgres 16 service container for the backend job.
 
-The app originally deployed from that same workflow. The frontend went to GitHub Pages, and the backend went to AWS through a standalone Pulumi program that provisioned its own VPC, ALB, ECS Fargate service, RDS Postgres, ECR repo and Secrets Manager entry. That AWS platform has since been torn down, and 10X-Legal hasn't moved to my k3s cluster yet, so it's offline for now.
+The app originally deployed from the same workflow: the frontend to GitHub Pages, the backend to AWS through a standalone Pulumi program (VPC, ALB, ECS Fargate, RDS Postgres, ECR, Secrets Manager). That AWS platform has since been torn down, and 10X-Legal hasn't moved to my k3s cluster yet, so it's offline for now.
 
 ## What I'd change
 
-**Enforce the narrower roles on the server.** The README says clients should see only their own cases, and that lawyers and legal officials get broader access. Today the API's real line is admin versus everyone else. Case data can be read without logging in, and any logged-in user can create or edit a case. The role-specific behavior lives in the UI. The next step is server-side scoping for client and lawyer access.
+**Move search to the server.** The dashboard fetches the whole case list once and filters it in the browser. That makes search instant at prototype scale, but it won't hold up as more dumps are imported. The next step is pushing the case-number, attorney and court filters into SQL, with indexes on the columns they hit, and paginating the results.
 
-**Harden the prototype defaults.** The deploy guide lists the shortcuts I took on purpose to keep the stack cheap and easy to tear down. RDS has deletion protection off and skips the final snapshot. RDS runs in a single availability zone. There's no WAF in front of the load balancer. And `JWT_SECRET` is passed as a plain environment variable instead of coming from Secrets Manager the way the database password does. Each of these should change before the app holds real client data.
+**Harden the prototype defaults.** The deploy guide lists the shortcuts taken to keep the stack cheap and easy to tear down: RDS without deletion protection or a final snapshot, a single availability zone, no WAF, and `JWT_SECRET` as a plain environment variable instead of coming from Secrets Manager like the database password. Each of those should change before the app runs anywhere permanent.

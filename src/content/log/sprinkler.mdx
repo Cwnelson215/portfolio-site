@@ -52,17 +52,15 @@ RETURNING j.*
 
 **Geocoding is free first, paid second.** Addresses go to the US Census Bureau geocoder first. OpenCage is used only if the Census lookup fails and an API key is configured. Zone matching is a haversine distance check against circular zones, a center point plus a radius, in plain TypeScript. For "is this house inside our service area," PostGIS would have been more database than the problem needed.
 
-## What "route optimization" actually means here
-
-My résumé line for this project said "OSRM route optimization." Going back through the code, that's not quite right, so here's what's really there.
+## How the routes get built
 
 Routing happens in two stages. At booking time, the date picker steers customers toward days the crew is already working in their zone. If a zone already has bookings, it shows those dates first, and it falls back to every valid date only when those are full or the customer opts out. This is the cheapest optimization there is: put nearby houses on the same day before any algorithm runs.
 
 Every booking for a given zone, date and service type goes into one route group. The optimizer orders the stops with a nearest-neighbor pass starting from the depot, then improves it with 2-opt. It uses straight-line haversine distances, and the depot stays fixed as the starting point. Estimated duration is a rough formula: 15 minutes per stop plus driving time at 25 mph.
 
-OSRM only appears on the admin routes page. The browser sends the ordered stops to the public OSRM demo server to get road-following geometry for the map, and falls back to straight lines if that call fails. The same page exports the route as a Google Maps link or a GPX file. There is also a DBSCAN clustering module with its own tests, but the production route worker doesn't call it.
+The admin routes page draws each route on a map. The browser asks the public OSRM demo server for road-following lines between the ordered stops, and falls back to straight lines if that call fails. OSRM only draws the map; it doesn't choose the order. The same page exports the route as a Google Maps link or a GPX file. There is also a DBSCAN clustering module with its own tests, but the production route worker doesn't call it.
 
-The rest of that résumé line holds up, with one update: Census geocoding and the job queue are real, but email now goes through Resend, not SES. My k3s cluster has no AWS IAM role to sign SES requests, so moving to the cluster meant switching providers. Every send is still recorded in an `email_logs` table.
+Email used to go through Amazon SES and now goes through Resend. My k3s cluster has no AWS IAM role to sign SES requests, so moving to the cluster meant switching providers. Every send is still recorded in an `email_logs` table.
 
 ## Where it stands
 
