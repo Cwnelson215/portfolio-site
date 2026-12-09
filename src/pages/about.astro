@@ -1,122 +1,94 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Eyebrow from '../components/Eyebrow.astro';
+import ButtonLink from '../components/ButtonLink.astro';
 
-// Skills ranked by depth, not just listed — signals what I reach for daily vs.
-// what I'm comfortable in vs. what I've shipped with but use less often.
-const skillTiers = [
+// Mirrors the résumé (~/Dev/resume/resume.html). Keep the two in step.
+const experience = [
   {
-    label: 'Core',
-    note: 'What I build with daily',
-    tone: 'accent',
-    items: ['TypeScript', 'React', 'Node.js / Express', 'PostgreSQL', 'Docker', 'Kubernetes (k3s)'],
+    role: 'Software Developer',
+    org: 'A book publisher · remote',
+    when: 'Sep 2026 – present',
+    text: 'Lead developer of Balloon, an in-house Amazon catalog metadata platform, from architecture through production. Built daily with Claude Code.',
+    link: { href: '/log/balloon', label: 'log/balloon.md' },
   },
   {
-    label: 'Proficient',
-    note: 'Comfortable, used across projects',
-    tone: 'green',
-    items: ['Next.js', 'Go', 'SvelteKit', 'Astro', 'Tailwind CSS', 'Drizzle ORM', 'GitHub Actions', 'AWS', 'Pulumi (IaC)', 'Vitest / Playwright', 'REST & WebSocket'],
-  },
-  {
-    label: 'Familiar',
-    note: 'Shipped with, reach for when it fits',
-    tone: 'muted',
-    items: ['Python', 'Rust', 'GStreamer / WebRTC', 'Vue', 'MongoDB', 'Electron'],
+    role: 'Lab Technician',
+    org: 'BYU Harold B. Lee Library · Provo, UT',
+    when: 'May 2023 – present',
+    text: 'Maintain the code behind three workflow queues and build analytics automation for library services. Automated semester and year-end reports, led the lab’s move to new workflow software, and built label, scheduling and kiosk tools.',
+    link: { href: '/projects', label: 'projects/' },
   },
 ];
 
-const toneClasses = {
-  accent: 'text-accent border-accent/30',
-  green: 'text-accent-green border-accent-green/30',
-  muted: 'text-text-muted border-surface-lighter',
-};
+const skills = [
+  { label: 'languages', items: ['TypeScript', 'Rust', 'C++', 'C', 'Python', 'Java', 'SQL', 'CSS', 'HTML'] },
+  { label: 'ai', items: ['Claude API (Message Batches, structured outputs)', 'Claude Code', 'custom skill authoring', 'prompt engineering'] },
+  { label: 'frameworks', items: ['React', 'Next.js', 'Express', 'Astro', 'Vite', 'Tailwind CSS', 'Socket.io', 'Three.js', 'Konva', 'Drizzle'] },
+  { label: 'databases', items: ['PostgreSQL', 'SQLite', 'MongoDB', 'DynamoDB'] },
+  { label: 'cloud & devops', items: ['Kubernetes (k3s, Helm, kustomize, cert-manager, CloudNativePG)', 'Docker', 'GitHub Actions', 'AWS (ECS, RDS, ALB, Route53, SES, CloudWatch, ECR)', 'Pulumi', 'Linux (systemd)', 'Caddy'] },
+  { label: 'testing', items: ['pytest', 'Vitest', 'Supertest', 'mypy', 'Ruff', 'mutation testing'] },
+];
 ---
 
-<BaseLayout title="About" description="Full-stack developer who builds applications end-to-end and runs the platform underneath them.">
-  <section class="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-    <Eyebrow prompt="dollar" class="mb-4">cat about.md</Eyebrow>
-    <h1 class="text-4xl sm:text-5xl font-bold mb-8">About Me</h1>
+<BaseLayout title="About" description="Full-stack developer and BYU software engineering student who builds apps and runs the infrastructure under them." active="about.md" tabs={[{ label: 'about.md', href: '/about' }]}>
+  <div class="max-w-[820px] px-6 sm:px-10 lg:px-14 pt-14 sm:pt-16 pb-20">
+    <p class="font-mono text-sm text-text-muted mb-4"><span class="text-accent">$</span> cat about.md</p>
+    <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight mb-8">About</h1>
 
-    <div class="space-y-6 text-text-muted leading-relaxed mb-10 max-w-2xl">
+    <div class="space-y-5 text-[17px] leading-relaxed text-text-soft mb-10">
       <p>
-        I'm a full-stack developer who builds production systems end-to-end — from React frontends
-        to Express APIs to the infrastructure they run on. I care about choosing the right tool for
-        the problem, not just the tool I know best.
+        I’m a full-stack developer and a software engineering student at BYU (minor in creative writing,
+        graduating April 2027). I build things end to end, from the React front end to the API, the
+        database and the server it all runs on.
       </p>
       <p>
-        My projects span enterprise SaaS, real-time multiplayer games, AI-powered applications, and
-        platform engineering. My live apps run on a self-hosted Kubernetes cluster I built and run
-        myself; before that, I designed a cost-optimized AWS platform with Pulumi that hosted them
-        for under $40/month, until I migrated everything home and retired it.
+        These days that means two jobs. At a book publisher, I’m lead developer on Balloon, a platform
+        that turns Amazon and catalog data into a weekly list of metadata fixes. At the BYU library, I
+        maintain and build the tools that keep a busy makerspace running. At home, my side projects run on
+        a Kubernetes cluster I built and operate myself.
       </p>
       <p>
-        I'm looking for a role where I can contribute to complex systems, learn from experienced
-        engineers, and ship software that matters.
+        I speak English, Spanish, Portuguese and Guarani, the last three from two years of full-time
+        service in Paraguay.
       </p>
     </div>
 
-    <div class="flex flex-wrap gap-4 mb-16">
-      <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-sharp hover:bg-primary-dark transition-colors">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        Download Résumé
-      </a>
+    <div class="flex flex-wrap gap-3 mb-16">
+      <ButtonLink href="/resume.pdf" external>Download résumé</ButtonLink>
+      <ButtonLink href="mailto:cartern215@gmail.com" variant="secondary">Email me</ButtonLink>
     </div>
 
-    <!-- Currently building -->
-    <section class="mb-16">
-      <div class="border border-accent-green/30 rounded-sharp p-6 bg-accent-green/5">
-        <div class="flex items-center gap-2.5 mb-3">
-          <span class="relative flex h-2 w-2" aria-hidden="true">
-            <span class="absolute inline-flex h-full w-full rounded-full bg-accent-green opacity-75 animate-ping"></span>
-            <span class="relative inline-flex h-2 w-2 rounded-full bg-accent-green"></span>
-          </span>
-          <h2 class="text-sm font-mono uppercase tracking-wider text-accent-green">Currently Building</h2>
-        </div>
-        <p class="text-text-muted leading-relaxed">
-          With the move off AWS finished, I'm building on top of my self-hosted
-          <strong class="text-text">k3s</strong> cluster: getting the remaining apps deployed, adding
-          off-box Postgres backups, and then an observability stack (Prometheus, Grafana, Loki,
-          OpenTelemetry) so every app reports real traffic.
-          <a href="/infrastructure" class="text-accent-green hover:underline">See the platform →</a>
-        </p>
-      </div>
-    </section>
-
-    <section class="mb-16">
-      <h2 class="text-2xl font-bold mb-8">Skills</h2>
-      <div class="space-y-6">
-        {skillTiers.map((tier) => (
-          <div class="border border-surface-lighter rounded-sharp p-6">
-            <div class="flex items-baseline gap-3 mb-4">
-              <h3 class:list={['text-sm font-mono uppercase tracking-wider', toneClasses[tier.tone].split(' ')[0]]}>
-                {tier.label}
-              </h3>
-              <span class="text-xs text-text-muted">{tier.note}</span>
+    <section aria-labelledby="experience" class="mb-16">
+      <h2 id="experience" class="font-mono text-[13px] font-medium tracking-[0.08em] text-text-muted mb-4">## EXPERIENCE</h2>
+      <div class="border-t border-line">
+        {experience.map((job) => (
+          <article class="py-6 border-b border-line">
+            <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 mb-1">
+              <h3 class="text-lg font-semibold">{job.role}</h3>
+              <span class="font-mono text-xs text-text-muted pt-1.5">{job.when}</span>
             </div>
-            <div class="flex flex-wrap gap-2">
-              {tier.items.map((item) => (
-                <span class:list={['text-sm font-mono px-3 py-1.5 rounded-sharp border bg-surface-light', toneClasses[tier.tone]]}>
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
+            <p class="text-sm text-text-muted mb-3">{job.org}</p>
+            <p class="text-[15px] leading-relaxed text-text-soft mb-3">{job.text}</p>
+            <a href={job.link.href} class="font-mono text-sm text-accent hover:text-accent-light">{job.link.label} →</a>
+          </article>
         ))}
       </div>
     </section>
 
-    <section>
-      <h2 class="text-2xl font-bold mb-6">Get in Touch</h2>
-      <div class="flex flex-col sm:flex-row gap-4">
-        <a href="https://github.com/Cwnelson215" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-3 px-6 py-3 border border-surface-lighter rounded-sharp hover:bg-surface-light transition-colors">
-          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-          <span class="font-medium">GitHub</span>
-        </a>
-        <a href="mailto:cartern215@gmail.com" class="inline-flex items-center gap-3 px-6 py-3 border border-surface-lighter rounded-sharp hover:bg-surface-light transition-colors">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-          <span class="font-medium">Email</span>
-        </a>
-      </div>
+    <section aria-labelledby="skills">
+      <h2 id="skills" class="font-mono text-[13px] font-medium tracking-[0.08em] text-text-muted mb-4">## SKILLS</h2>
+      <dl class="border border-line rounded-lg divide-y divide-line">
+        {skills.map((group) => (
+          <div class="grid sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-6 gap-y-2 p-5">
+            <dt class="font-mono text-[13px] text-accent pt-0.5">{group.label}</dt>
+            <dd class="flex flex-wrap gap-1.5">
+              {group.items.map((item) => (
+                <span class="font-mono text-xs px-2.5 py-1 border border-line-strong rounded text-text-soft">{item}</span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </section>
-  </section>
+  </div>
 </BaseLayout>

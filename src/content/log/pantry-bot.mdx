@@ -1,0 +1,69 @@
+---
+title: "Teaching a pantry app to suggest dinner"
+project: "Pantry Bot"
+summary: "An Express and Postgres pantry tracker that scans barcodes, suggests recipes from what you have using Spoonacular and Claude, and deducts ingredients when you cook."
+category: "ai"
+order: 5
+tech: ["express", "typescript", "postgres", "drizzle", "claude-api", "ejs", "vitest", "kubernetes"]
+stats:
+  - { label: "external APIs", value: "4" }
+  - { label: "test files", value: "23" }
+  - { label: "model", value: "claude haiku 4.5" }
+  - { label: "hosting", value: "live on k3s" }
+github: "https://github.com/Cwnelson215/pantryBot"
+live: "https://pantrybot.cwnel.com"
+---
+
+## The problem
+
+Food goes to waste for boring reasons: you forget what's in the pantry, buy a second jar of something you already have, and at 6pm can't think of anything to make with what's on the shelf. Pantry Bot is my attempt to fix all three: know what you have, suggest something to cook with it, and keep the inventory honest after you cook.
+
+## How it works
+
+It's a server-rendered Express app in TypeScript with EJS templates, backed by Postgres through Drizzle ORM. The schema covers users, preferences (dietary tags, allergies, cuisines, nutrient targets), pantry items, saved recipes, nutrition logs, and grocery lists with their items. Sessions are stored in Postgres too, through `connect-pg-simple`.
+
+Each of the four external services has its own module behind a thin service layer:
+
+- **OpenFoodFacts** and **USDA FoodData Central** for barcode lookups. USDA also supplies nutrition data when you log a meal.
+- **Spoonacular** for recipe search, recipe details and random recipes.
+- **Anthropic Claude** for writing new recipes and adapting existing ones.
+
+There are two ways to get a recipe. One searches Spoonacular for real recipes, then optionally asks Claude to personalize one against your pantry, preferences and allergies. The other skips Spoonacular: you pick ingredients from your pantry and Claude writes an original recipe for them.
+
+## Decisions worth explaining
+
+**Ask Claude for JSON, then parse it defensively.** Generated recipes have to become structured data, because they can be saved and later cooked against the pantry. The system prompt asks for a fixed JSON shape (title, servings, minutes, ingredients with amount and unit, and instructions) and nothing else. Models sometimes wrap JSON in a markdown fence anyway, so the parser strips one if it's there. Results are cached by a hash of the sorted ingredients plus the user's preferences:
+
+```ts
+const cacheKey = createHash("sha256")
+  .update(JSON.stringify({ ingredients: ingredients.sort(), preferences }))
+  .digest("hex");
+const cached = generateRecipeCache.get(cacheKey);
+if (cached) return cached;
+
+// ... call claude-haiku-4-5 with the JSON-only system prompt ...
+
+let jsonStr = rawResponse;
+const jsonMatch = rawResponse.match(/```(?:json)?\s*([\s\S]*?)```/);
+if (jsonMatch) jsonStr = jsonMatch[1].trim();
+const parsed = JSON.parse(jsonStr);
+```
+
+I use Haiku for both generation and personalization.
+
+**Barcode lookup is a waterfall with a deadline.** Scanning works in the browser with `html5-qrcode`, which reads EAN, UPC and Code 128 from the device camera. The server checks OpenFoodFacts first. If the product isn't there, it tries USDA's branded-food data with whatever is left of a 10-second budget, and it skips USDA entirely if less than a second remains. USDA results are converted to the same shape as OpenFoodFacts results: brand prepended to the name, serving size parsed into a quantity and unit, category mapped to the app's categories. Every external call goes through an in-memory LRU cache with a TTL that fits the data: a day for searches and AI output, 30 days for barcodes and recipe details, and 90 days for USDA nutrient details.
+
+**Cooking is a preview, then a commit.** When you cook a saved recipe, the app first shows a dry run. It scales the recipe to the servings you asked for, matches each ingredient to a pantry item (exact name first, then a word-boundary partial match), converts units where it can, and lists what it would deduct and what it would skip. Nothing changes until you confirm. Staples are handled differently: if a staple drops below 90% of its original quantity, the app adds it to an auto-replenish grocery list without creating duplicates. Grocery lists use the same matching to sort a recipe's ingredients into missing, partial and matched.
+
+## Moving it to k3s
+
+The app started on AWS (ECS Fargate behind an ALB, provisioned with Pulumi) and is now live at pantrybot.cwnel.com on my self-hosted k3s cluster. GitHub Actions runs the tests, pushes an image to GHCR, joins my tailnet and runs `kubectl apply -k`. Database credentials come from a platform-managed Secret. App secrets are recreated from repo secrets on every deploy.
+
+The cutover took a few follow-up PRs. The most interesting bug: after the move, logins broke. The public edge terminates TLS but wasn't forwarding `X-Forwarded-Proto`, so Express thought each request was plain HTTP and `express-session` refused to set the Secure cookie, which also broke CSRF. The fix sets `trust proxy` and, in production only, marks forwarded requests as HTTPS before the session middleware runs. That's safe because the app can only be reached through that HTTPS edge.
+
+## What I'd change
+
+- **Move data before tearing down the old stack.** The cluster database was created empty. My notes said to `pg_dump` the old RDS instance into the new Postgres before teardown. That didn't happen, so the old accounts and pantry data went away with AWS. Next time, the data migration is part of the cutover, not a follow-up.
+- **Validate model output.** `JSON.parse` catches malformed JSON, but nothing checks that the result has the right fields and types before it's rendered or saved. A schema check would turn a bad response into a clear retry.
+- **The frontend.** EJS works, but the pages feel dated. Interactive flows like the cook preview and grocery lists would be better as a proper client-side app.
+- **Caches that survive a restart.** The LRU caches live in process memory, so a redeploy clears them and every lookup goes back to the external APIs. That's fine with one replica, but it would break down with more.

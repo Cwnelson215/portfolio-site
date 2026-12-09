@@ -32,7 +32,7 @@ wouldChange: "Some host setup (the accelerated Xorg display, the PulseAudio sink
 - **Transport**: `webrtcbin` with the server as offerer; video plus a second Opus audio stream, receiver playout delay set to zero (jitter buffer around 9 ms)
 - **Input**: browser events over a data channel into uinput keyboard, mouse and Xbox 360 pad devices via the `evdev` crate
 - **Server**: one axum binary serves the static web client, the `/ws` signaling endpoint and the `/api/games` launch/stop API
-- **Hosting**: runs directly on [bulbasaur](/projects/bulbasaur-infra) as a `systemd --user` service, not on Kubernetes, because it needs the GPU and display. GitHub Actions joins the tailnet, syncs the source over Tailscale SSH, builds it there and restarts the service
+- **Hosting**: runs directly on [bulbasaur](/log/bulbasaur) as a `systemd --user` service, not on Kubernetes, because it needs the GPU and display. GitHub Actions joins the tailnet, syncs the source over Tailscale SSH, builds it there and restarts the service
 
 ## How It Was Built
 

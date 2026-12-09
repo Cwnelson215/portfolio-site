@@ -8,6 +8,6 @@ const parts = Astro.props.text.split('`');
 ---
 {parts.map((part, i) =>
   i % 2 === 1
-    ? <code class="font-mono text-[0.875em] text-text bg-surface-light border border-surface-lighter rounded px-1 py-px">{part}</code>
+    ? <code class="font-mono text-[0.86em] text-text bg-card border border-line rounded px-1 py-px">{part}</code>
     : part
 )}

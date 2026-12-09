@@ -1,0 +1,70 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TechBadge from '../../components/TechBadge.astro';
+import ButtonLink from '../../components/ButtonLink.astro';
+import { getCollection, render } from 'astro:content';
+import { readingMinutes } from '../../lib/reading';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('log')).sort((a, b) => a.data.order - b.data.order);
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, next: posts[(i + 1) % posts.length] },
+  }));
+}
+
+const { post, next } = Astro.props;
+const { Content } = await render(post);
+const d = post.data;
+---
+
+<BaseLayout
+  title={`${d.project}: ${d.title}`}
+  description={d.summary}
+  active={`log/${post.id}`}
+  tabs={[{ label: `${post.id}.md`, href: `/log/${post.id}` }]}
+>
+  <article class="max-w-[820px] px-6 sm:px-10 lg:px-14 pt-14 sm:pt-16 pb-16">
+    <header class="mb-10 pb-8 border-b border-line">
+      <p class="font-mono text-[13px] text-accent mb-4">
+        log/{post.id}.md · {d.category} · {readingMinutes(post.body)} min read
+      </p>
+      <p class="text-sm font-mono text-text-muted mb-2">{d.project}</p>
+      <h1 class="text-3xl sm:text-[44px] leading-[1.1] font-semibold tracking-tight mb-5">{d.title}</h1>
+      <p class="text-lg leading-relaxed text-text-muted mb-6">{d.summary}</p>
+
+      {d.stats.length > 0 && (
+        <dl class="grid grid-cols-2 sm:grid-cols-4 gap-px bg-line border border-line rounded-md overflow-hidden font-mono text-[13px] mb-6">
+          {d.stats.map((s) => (
+            <div class="bg-bg px-3.5 py-3">
+              <dt class="text-[11px] uppercase text-text-muted mb-1">{s.label}</dt>
+              <dd class="text-text">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div class="flex flex-wrap gap-2 mb-6">
+        {d.tech.map((t) => <TechBadge name={t} />)}
+      </div>
+
+      {(d.github || d.live) && (
+        <div class="flex flex-wrap gap-3">
+          {d.live && <ButtonLink href={d.live} external>Live site ↗</ButtonLink>}
+          {d.github && <ButtonLink href={d.github} variant="secondary" external>Source on GitHub ↗</ButtonLink>}
+        </div>
+      )}
+    </header>
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <footer class="mt-14 pt-8 border-t border-line flex flex-wrap justify-between gap-4 font-mono text-sm">
+      <a href="/log" class="text-text-muted hover:text-text">← cd log/</a>
+      {next && next.id !== post.id && (
+        <a href={`/log/${next.id}`} class="text-accent hover:text-accent-light">next: {next.id}.md →</a>
+      )}
+    </footer>
+  </article>
+</BaseLayout>

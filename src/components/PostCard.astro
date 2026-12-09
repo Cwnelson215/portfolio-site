@@ -1,0 +1,19 @@
+---
+// A log entry as a card: file name + category, headline, one-line summary.
+interface Props {
+  id: string;
+  title: string;
+  summary: string;
+  category: string;
+  minutes: number;
+}
+const { id, title, summary, category, minutes } = Astro.props;
+---
+
+<article class="group relative border border-line rounded-lg p-6 hover:border-line-strong hover:bg-card transition-colors">
+  <p class="font-mono text-xs text-text-muted mb-2">{id}.md · {category} · {minutes} min</p>
+  <h3 class="text-lg font-semibold leading-snug mb-2">
+    <a href={`/log/${id}`} class="text-text after:absolute after:inset-0 group-hover:text-accent-light">{title}</a>
+  </h3>
+  <p class="text-[15px] leading-relaxed text-text-muted">{summary}</p>
+</article>

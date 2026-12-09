@@ -15,6 +15,7 @@ const { Content } = await render(project);
 ---
 
 <ProjectLayout
+  id={project.id}
   title={project.data.title}
   description={project.data.description}
   tech={project.data.tech}
@@ -24,7 +25,6 @@ const { Content } = await render(project);
   decisions={project.data.decisions}
   features={project.data.features}
   wouldChange={project.data.wouldChange}
-  tier={project.data.tier}
 >
   <Content />
 </ProjectLayout>

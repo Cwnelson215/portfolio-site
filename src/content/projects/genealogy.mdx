@@ -31,4 +31,4 @@ wouldChange: "Database backups aren't set up yet, so an admin downloading the ex
 - **Auth**: bcrypt password hashes, `express-session` with a `connect-pg-simple` store, and a rate-limited login endpoint
 - **Front end**: static HTML, CSS and JavaScript with no build step, served by the same Express app
 - **Testing**: Vitest covers the pure rules module, and Supertest API tests run against a real Postgres, including a Postgres service container in CI
-- **Hosting**: k3s manifests and a deploy workflow are ready for the [self-hosted platform](/projects/bulbasaur-infra) (non-root, read-only-filesystem container, separate liveness and readiness probes, cert-manager TLS); first deploy pending
+- **Hosting**: k3s manifests and a deploy workflow are ready for the [self-hosted platform](/log/bulbasaur) (non-root, read-only-filesystem container, separate liveness and readiness probes, cert-manager TLS); first deploy pending

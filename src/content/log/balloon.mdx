@@ -1,0 +1,72 @@
+---
+title: "Turning catalog exports into a weekly worklist"
+project: "Balloon"
+summary: "A Python tool that reads a book publisher's existing Amazon and catalog exports, audits each title's metadata, and ranks which fixes are worth someone's time first."
+category: "data"
+order: 1
+pinned: true
+tech: ["python", "sqlite", "claude-api", "pytest", "mutmut", "openpyxl", "systemd", "caddy"]
+stats:
+  - { label: "lang", value: "Python" }
+  - { label: "store", value: "SQLite" }
+  - { label: "ai", value: "Claude API" }
+  - { label: "tests", value: "2,300+" }
+---
+
+## The problem
+
+A book publisher with a long backlist on Amazon had two questions it couldn't answer well: which titles have weak or incomplete metadata (subject codes, keywords, descriptions), and which of those are worth fixing first. The data to answer both already existed. It arrived every week as Vendor Central sales, traffic and inventory reports, ONIX feeds, catalog spreadsheets and an ads scorecard. It just lived in a pile of files nobody had time to cross-reference.
+
+I'm the lead developer on Balloon, the tool that does that cross-referencing. It has one firm rule: it never writes to Amazon or any other outside system. It produces audits, a ranked worklist and drafted suggestions. A person reviews each one and makes every change by hand.
+
+## How it works
+
+Everything runs through one CLI, `python -m balloon`, on top of a single SQLite database.
+
+```text
+exports (xlsx / xls / ONIX XML)
+   -> ingest      recognise each file by name, check it by content
+   -> SQLite      numbered, tested schema migrations
+   -> audit       subject codes, keywords, descriptions: fix / improve / ask
+   -> prioritize  commercial signals + audit severity -> one score
+   -> worklist    saved as a numbered, replayable run
+   -> suggest     Claude drafts keywords and descriptions in a batch
+   -> review      a person accepts, edits or rejects on the dashboard
+```
+
+Ingest is stricter than it sounds. A file that has already been loaded is skipped. A newer export of the same report replaces the older one, and reports that conflict are held back until a person settles them.
+
+The audit grades each finding as **fix** (breaks a rule outright), **improve** (allowed, but the slot could work harder) or **ask** (the rule doesn't clearly say, so a person decides). The prioritizer then blends that severity with four commercial signals: sales volume, trend, conversion and seasonality. Around this core sit a few outside sources, each on its own systemd timer: Keepa for daily Amazon rank, the Amazon Ads API for keyword recommendations, and public trend feeds (Google trending searches, Wikipedia's most-read articles, Open Library).
+
+Claude handles the writing. Suggestions go out through the Message Batches API with a JSON schema for the output, under a guidelines document the publisher maintains. Claude also writes each title's "hooks", meaning the topics, people, places and occasions a book touches, which Balloon matches against the trend feeds. The dashboard never holds an API key. Its "Draft suggestions" button just leaves a request file next to the database, and a timer job that does have the key picks it up.
+
+## Decisions worth explaining
+
+**Every signal becomes a percentile.** Units run into the thousands, a trend can go from below -1 to over +100, and conversion sits near 1. A weighted sum of those raw numbers is dominated by whichever one has the widest range. So each signal is replaced by the share of the catalog it beats, and only then weighted:
+
+```python
+for signal in (volume, trend, conversion, seasonality, severity):
+    p = midrank_percentile(signal, across=catalog)   # ties share a rank
+    if signal.direction == "lower is more interesting":  # trend, conversion
+        p = 1 - p
+score = weighted_mean(known percentiles only)
+known_share = weight_measured / weight_intended
+```
+
+Percentiles also fixed something the real data showed. Most backlist titles decline year over year, so "declining" on an absolute threshold described almost everything and told you nothing. Measured against the rest of the catalog, a title declining more slowly than the median correctly reads as one of the healthier ones.
+
+**An unknown is never a zero.** A title with eight weeks of history has no trend, not a flat one. Every signal carries a coverage flag, and an unmeasurable signal is dropped rather than defaulted, either to zero or to the average. The score records how much of the intended weight it actually measured. I checked whether that renormalisation lets partly-scored titles climb the list. It doesn't: their mean score was flat across coverage levels.
+
+**The severity weight is not a share.** Severity gets 0.3 against the commercial side, but the commercial side is a mean of four percentiles and averaging compresses spread. At 0.3, severity still supplies most of the variance in the final score. The config file explains this next to the number.
+
+## How it's tested
+
+There are over 2,300 pytest tests, and every one uses invented figures. A data guard runs as a git hook and refuses any commit that looks like a real figure or a key. Invariant tests check properties that must hold for any input, like load order, replay, supersession and schema upgrades. `balloon verify` runs ruff, mypy, the tests and a 93% branch-coverage floor in CI. I run mutation testing with mutmut by hand on the scoring, audit and ingest code.
+
+Deployment is small: a single server, the dashboard on a standard-library WSGI server behind Caddy, and jobs on systemd timers under a locked-down account. Only version tags deploy. The deploy script backs up the database, upgrades the schema, and rolls back if the dashboard doesn't answer within 30 seconds.
+
+## What I'd change
+
+The original plan ended with an impact tracker: hold some titles out as a control group and measure the before-and-after sales lift of each change. A power calculation killed it. Untouched titles swing several-fold from quarter to quarter, so no single title's own sales can show a 9% lift at any volume. The control group was removed. The minimum-sales threshold it relied on stayed, but only as a floor on whose time is worth spending, with the old claim struck from its comment.
+
+The plan also called for FastAPI, Streamlit and Postgres. What shipped is a standard-library web server, SQLite and three runtime dependencies (openpyxl, xlrd and the Anthropic SDK).

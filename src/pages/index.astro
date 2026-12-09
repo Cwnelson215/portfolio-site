@@ -1,70 +1,67 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/Hero.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import Eyebrow from '../components/Eyebrow.astro';
+import ButtonLink from '../components/ButtonLink.astro';
+import PostCard from '../components/PostCard.astro';
 import { getCollection } from 'astro:content';
+import { readingMinutes } from '../lib/reading';
 
-const projects = await getCollection('projects');
-const featured = projects
-  .filter((p) => p.data.featured)
-  .sort((a, b) => a.data.rank - b.data.rank);
+const posts = (await getCollection('log')).sort((a, b) => a.data.order - b.data.order);
+const pinned = posts.find((p) => p.data.pinned) ?? posts[0];
+const rest = posts.filter((p) => p !== pinned);
 ---
 
-<BaseLayout title="Home">
-  <Hero />
-
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 mb-16">
-    <div class="inline-flex items-center gap-2.5 text-sm text-text-muted border border-surface-lighter rounded-sharp pl-2.5 pr-4 py-1.5">
-      <span class="relative flex h-2 w-2" aria-hidden="true">
-        <span class="absolute inline-flex h-full w-full rounded-full bg-accent-green opacity-75 animate-ping"></span>
-        <span class="relative inline-flex h-2 w-2 rounded-full bg-accent-green"></span>
-      </span>
-      <span class="font-mono text-xs text-accent-green"><span class="text-text-muted select-none" aria-hidden="true">$ </span>status</span>
-      <span>3 apps live on my self-hosted k3s cluster · AWS fully retired</span>
+<BaseLayout title="Home" active="README.md">
+  <div class="max-w-[900px] px-6 sm:px-10 lg:px-14 pt-16 sm:pt-20 pb-14">
+    <p class="font-mono text-sm text-text-muted mb-5"><span class="text-accent">#</span> README</p>
+    <h1 class="text-4xl sm:text-5xl lg:text-[56px] leading-[1.08] font-semibold tracking-tight mb-6">
+      Carter Nelson. Full-stack developer who also runs the servers.
+    </h1>
+    <p class="text-lg sm:text-[19px] leading-relaxed text-text-muted max-w-[680px] mb-8">
+      Software engineering student at BYU. Each file in
+      <code class="font-mono text-base text-text">log/</code> is a short write-up of something I built:
+      the problem, how it works, and what I’d change.
+    </p>
+    <div class="flex flex-wrap gap-3">
+      {pinned && <ButtonLink href={`/log/${pinned.id}`}>Open {pinned.id}.md</ButtonLink>}
+      <ButtonLink href="/resume.pdf" variant="secondary" external>Résumé</ButtonLink>
     </div>
   </div>
 
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-    <div class="flex items-end justify-between mb-8">
-      <div>
-        <Eyebrow prompt="slash" tone="muted" class="mb-2">featured</Eyebrow>
-        <h2 class="text-3xl font-bold">Featured Projects</h2>
-      </div>
-      <a href="/projects" class="text-sm text-primary hover:text-primary-dark transition-colors font-medium">
-        View all &rarr;
-      </a>
-    </div>
-    <div class="grid sm:grid-cols-2 gap-6">
-      {featured.map((project) => (
-        <ProjectCard
-          slug={project.id}
-          title={project.data.title}
-          description={project.data.description}
-          tier={project.data.tier}
-          tech={project.data.tech}
-        />
+  {pinned && (
+    <section aria-labelledby="pinned" class="max-w-[900px] px-6 sm:px-10 lg:px-14 pb-14">
+      <h2 id="pinned" class="font-mono text-[13px] font-medium tracking-[0.08em] text-text-muted mb-4">## PINNED</h2>
+      <article class="group relative border border-line rounded-xl bg-card p-6 sm:p-8 hover:border-line-strong transition-colors">
+        <p class="font-mono text-[13px] text-accent mb-3">log/{pinned.id}.md · {readingMinutes(pinned.body)} min</p>
+        <h3 class="text-2xl sm:text-[32px] leading-tight font-semibold mb-3.5">
+          <a href={`/log/${pinned.id}`} class="text-text after:absolute after:inset-0 group-hover:text-accent-light">
+            {pinned.data.project}: {pinned.data.title}
+          </a>
+        </h3>
+        <p class="text-[17px] leading-relaxed text-text-muted mb-6">{pinned.data.summary}</p>
+        {pinned.data.stats.length > 0 && (
+          <dl class="grid grid-cols-2 sm:grid-cols-4 border border-line rounded-md font-mono text-[13px]">
+            {pinned.data.stats.map((s, i) => (
+              <div class:list={['px-3.5 py-3 border-line', i % 2 === 0 ? 'border-r' : 'sm:border-r', i < 2 ? 'border-b sm:border-b-0' : '', i === pinned.data.stats.length - 1 ? 'sm:border-r-0' : '']}>
+                <dt class="text-[11px] uppercase text-text-muted mb-1">{s.label}</dt>
+                <dd class="text-text">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </article>
+    </section>
+  )}
+
+  <section aria-labelledby="log" class="max-w-[900px] px-6 sm:px-10 lg:px-14 pb-20">
+    <h2 id="log" class="font-mono text-[13px] font-medium tracking-[0.08em] text-text-muted mb-4">## log/</h2>
+    <div class="grid sm:grid-cols-2 gap-4">
+      {rest.map((post) => (
+        <PostCard id={post.id} title={post.data.title} summary={post.data.summary} category={post.data.category} minutes={readingMinutes(post.body)} />
       ))}
     </div>
-  </section>
-
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-    <div class="border border-surface-lighter rounded-sharp p-8 sm:p-12 bg-gradient-to-br from-surface-light to-surface">
-      <div class="flex items-start gap-4 mb-6">
-        <div class="p-3 bg-accent/10 rounded-sharp">
-          <svg class="w-6 h-6 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
-        </div>
-        <div>
-          <h2 class="text-2xl font-bold mb-2">I Build the Platform, Not Just the App</h2>
-          <p class="text-text-muted leading-relaxed mb-4">
-            Most developers deploy to Vercel or Heroku. My live apps run on a Kubernetes cluster I built and operate on my own hardware — CloudNativePG for Postgres, cert-manager for TLS, and a least-privilege GitHub Actions → Tailscale deploy pipeline. It replaced a two-tier AWS platform I built with Pulumi, now retired.
-          </p>
-          <a href="/infrastructure" class="inline-flex items-center gap-2 text-accent hover:text-accent/80 transition-colors font-medium">
-            See the infrastructure
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-          </a>
-        </div>
-      </div>
-    </div>
+    <p class="mt-8 font-mono text-sm">
+      <a href="/projects" class="text-accent hover:text-accent-light">ls projects/ <span aria-hidden="true">→</span></a>
+      <span class="text-text-muted"> · more things I’ve built</span>
+    </p>
   </section>
 </BaseLayout>

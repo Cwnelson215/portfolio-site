@@ -23,7 +23,11 @@ npm run preview    # Serve the built dist/ locally
 - `src/pages/` — Astro file-based routes
 - `src/layouts/` — shared page layouts
 - `src/components/` — Astro + React components
-- `src/content/` + `src/content.config.ts` — Astro content collections (MDX)
+- `src/content/` + `src/content.config.ts` — Astro content collections (MDX):
+  - `log/` — the main case studies as short blog posts (the résumé projects), shown in the sidebar as `log/<id>.md`
+  - `projects/` — secondary write-ups (everything else), listed under `projects/`
+- Layout is an "IDE shell" (design B1): `BaseLayout.astro` = file-tree `Sidebar.astro` + tab strip + status bar; theme tokens in `src/styles/global.css`
+- Balloon is client work: keep `log/balloon.mdx` generic — never name the employer, titles, figures or catalog size
 - `src/styles/` — Tailwind / global CSS
 - `public/` — static assets served as-is
 - `dist/` — build output (generated)

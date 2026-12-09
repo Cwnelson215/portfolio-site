@@ -1,53 +1,37 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
-import Eyebrow from '../../components/Eyebrow.astro';
+import TechBadge from '../../components/TechBadge.astro';
 import { getCollection } from 'astro:content';
 
-const projects = await getCollection('projects');
-const byRank = (a, b) => a.data.rank - b.data.rank;
-const flagship = projects.filter((p) => p.data.tier === '1').sort(byRank);
-const featured = projects.filter((p) => p.data.tier === '2').sort(byRank);
+// The main projects live in log/ as posts; this folder holds everything else.
+const covered = new Set((await getCollection('log')).map((p) => p.data.related).filter(Boolean));
+const projects = (await getCollection('projects'))
+  .filter((p) => !covered.has(p.id))
+  .sort((a, b) => Number(a.data.tier) - Number(b.data.tier) || a.data.rank - b.data.rank);
 ---
 
-<BaseLayout title="Projects" description="Full-stack apps, home-lab infrastructure and internal tools — from a self-hosted Kubernetes platform to cloud gaming and makerspace software.">
-  <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
-    <Eyebrow prompt="dollar" class="mb-4">ls projects/</Eyebrow>
-    <h1 class="text-4xl sm:text-5xl font-bold mb-4">Projects</h1>
-    <p class="text-xl text-text-muted mb-12 max-w-2xl">
-      Production applications, infrastructure and internal tools — from a self-hosted Kubernetes
-      platform to cloud gaming and makerspace software. Each write-up covers the problem, the
-      decisions, and what I'd change.
+<BaseLayout title="Projects" description="Other things I've built: home-lab services, apps, and internal tools." active="projects" tabs={[{ label: 'projects/', href: '/projects' }]}>
+  <section class="max-w-[1000px] px-6 sm:px-10 lg:px-14 pt-14 sm:pt-16 pb-20">
+    <p class="font-mono text-sm text-text-muted mb-4"><span class="text-accent">$</span> ls projects/</p>
+    <h1 class="text-4xl sm:text-5xl font-semibold tracking-tight mb-4">Projects</h1>
+    <p class="text-lg leading-relaxed text-text-muted max-w-[640px] mb-12">
+      Everything else I’ve built: home-lab services, side projects, and tools for the university makerspace I work in.
+      The main projects are written up in <a href="/log" class="text-accent hover:text-accent-light font-mono text-base">log/</a>.
     </p>
 
-    <div class="mb-16">
-      <Eyebrow as="h2" prompt="slash" tone="accent" class="mb-6">Flagship</Eyebrow>
-      <div class="grid sm:grid-cols-2 gap-6">
-        {flagship.map((project) => (
-          <ProjectCard
-            slug={project.id}
-            title={project.data.title}
-            description={project.data.description}
-            tier={project.data.tier}
-            tech={project.data.tech}
-          />
-        ))}
-      </div>
-    </div>
-
-    <div>
-      <Eyebrow as="h2" prompt="slash" tone="muted" class="mb-6">Also Featured</Eyebrow>
-      <div class="grid sm:grid-cols-2 gap-6">
-        {featured.map((project) => (
-          <ProjectCard
-            slug={project.id}
-            title={project.data.title}
-            description={project.data.description}
-            tier={project.data.tier}
-            tech={project.data.tech}
-          />
-        ))}
-      </div>
+    <div class="grid sm:grid-cols-2 gap-4">
+      {projects.map((p) => (
+        <article class="group relative border border-line rounded-lg p-6 flex flex-col hover:border-line-strong hover:bg-card transition-colors">
+          <p class="font-mono text-xs text-text-muted mb-2">projects/{p.id}{p.data.live ? ' · live' : ''}</p>
+          <h2 class="text-lg font-semibold leading-snug mb-2">
+            <a href={`/projects/${p.id}`} class="text-text after:absolute after:inset-0 group-hover:text-accent-light">{p.data.title}</a>
+          </h2>
+          <p class="text-[15px] leading-relaxed text-text-muted mb-4 flex-1">{p.data.description}</p>
+          <div class="flex flex-wrap gap-1.5">
+            {p.data.tech.slice(0, 4).map((t) => <TechBadge name={t} />)}
+          </div>
+        </article>
+      ))}
     </div>
   </section>
 </BaseLayout>

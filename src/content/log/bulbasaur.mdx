@@ -1,0 +1,75 @@
+---
+title: "Moving my apps off AWS onto a server at home"
+project: "Bulbasaur"
+summary: "How I replaced a Pulumi-built AWS platform with a single-node k3s cluster at home: operator-managed Postgres, DNS-01 TLS, and a least-privilege CI deployer that reaches the cluster over Tailscale."
+category: "infra"
+order: 2
+pinned: false
+tech: ["kubernetes", "k3s", "cloudnativepg", "cert-manager", "tailscale", "github-actions", "kustomize", "traefik"]
+stats:
+  - { label: "apps live", value: "3" }
+  - { label: "nodes", value: "1" }
+  - { label: "old AWS bill", value: "$25–40/mo" }
+  - { label: "AWS resources left", value: "0" }
+github: "https://github.com/Cwnelson215/bulbasaur-infra"
+---
+
+## The problem
+
+My portfolio apps used to run on a shared AWS platform I built with Pulumi: a VPC, one Application Load Balancer shared across apps, ECS tasks on Fargate Spot, and a single shared RDS Postgres instance. Fargate Spot cut compute by about 70%, public subnets meant no NAT Gateway, and sharing the ALB and database split their fixed cost across every app. Even so, it came to about $25–40 a month, and most of that was the ALB (about $16) and RDS (about $12), which cost the same whether anyone visited or not.
+
+These are low-traffic apps. They never needed the cloud's elasticity, and I was paying monthly for managed pieces I could run myself. I also wanted to run those pieces myself (ingress, certificates, a database operator, CI access control) and build the same kind of shared, repeatable platform on a machine I own.
+
+That machine is `bulbasaur`, a Debian box running k3s as a single node that is both control plane and worker. Everything on it is described in plain YAML in the `bulbasaur-infra` repo and applied with `kubectl` and kustomize.
+
+## How it works
+
+A request takes this path. Cloudflare handles DNS for `cwnel.com` in DNS-only mode, without its proxy. Traffic comes through a port-forward on my home connection and reaches Traefik, the ingress controller that ships with k3s. Traefik routes it to the app's namespace. Each app has its own namespace with a kustomize `base/` and an `overlays/prod/`. The base holds a Deployment, a Service, an Ingress and a cert-manager `Certificate`.
+
+Data lives in one Postgres cluster, `platform-pg`, run by the CloudNativePG operator and stored on a 10Gi `local-path` volume. Each app gets its own database and role inside it. The credentials sit in a `db-creds` Secret in that app's namespace.
+
+Deploys run from each app's own GitHub Actions workflow. A test job runs first and gates everything after it. The deploy job builds an image and pushes it to GitHub Container Registry, tagged with the commit SHA. It then joins my tailnet using a Tailscale auth key stored as a repo secret, writes the `app-secrets` Secret, sets the image tag in the overlay, runs `kubectl apply -k`, and waits for the rollout. The Kubernetes API is reachable only over Tailscale. On the host, `ufw` allows SSH and the Tailscale interface and denies the rest of the WAN.
+
+Three apps run on it today: pantry-bot, detailing and fangorn, each on its own `cwnel.com` subdomain with a valid Let's Encrypt certificate.
+
+## Decisions worth explaining
+
+**CloudNativePG instead of a Helm-packaged Postgres.** I wanted the same shared-database pattern I had on RDS: one instance, with a database and a role per app. CloudNativePG gives me that as Kubernetes resources, with declarative `Cluster` and `Database` CRDs and support for failover, WAL archiving and point-in-time recovery. It also avoids the Bitnami catalog licensing change from August 2025, which made the usual Helm chart a worse long-term bet.
+
+**DNS-01 instead of HTTP-01 for certificates.** When I set this up, the inbound path to my home connection was out of my control, and I didn't know which ports would be forwarded. HTTP-01 needs Let's Encrypt to reach the cluster over port 80. DNS-01 doesn't. cert-manager proves I control the domain by writing a TXT record through the Cloudflare API. The API token is scoped to the one zone (`Zone:DNS:Edit` and `Zone:Zone:Read`) and is created with `kubectl create secret`, so it never lands in git. Separate staging and prod `ClusterIssuer`s let a new app test without hitting production rate limits.
+
+**A least-privilege deployer instead of a cluster-admin token.** CI deploys as a `github-deployer` ServiceAccount in its own `ci` namespace. It is bound to an `app-deployer` ClusterRole through a separate RoleBinding in each app namespace, so its permissions only apply where an app lives:
+
+```yaml
+kind: ClusterRole
+metadata:
+  name: app-deployer
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["cert-manager.io"]
+    resources: ["certificates"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+```
+
+The full role also covers Services, ConfigMaps, Secrets, Ingresses and CronJobs. Pods and logs are read-only, and nothing reaches the `platform` namespace where Postgres runs. A leaked workflow credential could break an app, but couldn't touch the database cluster.
+
+**Imperative secrets instead of SOPS or sealed-secrets.** I split secrets into two layers. App secrets live as GitHub repo secrets, and the deploy workflow turns them into an `app-secrets` Secret with `kubectl create secret ... --dry-run=client -o yaml | kubectl apply -f -`. Platform secrets, like database credentials and the Cloudflare token, are created once by hand and CI never touches them. Sealed-secrets would have added a master key to back up, which isn't worth it for a one-person cluster.
+
+## Getting off AWS
+
+I moved apps one at a time. Each app's AWS stack stayed authoritative until its k3s deployment was verified. pantry-bot and detailing moved in May 2026. By late September every AWS stack had been torn down, and fangorn went live on the cluster a few days later. Apps that hadn't been migrated by then are now offline.
+
+The other cost was data. I didn't migrate the old RDS data, so the cluster databases started empty, and that data went away with the AWS account.
+
+## What I'd change
+
+**Backups come first.** They're deferred and not yet in scope. `platform-pg` is one instance on a `local-path` volume on one disk, with no off-box WAL archive. CloudNativePG supports archiving to object storage, and I haven't set it up yet. A disk failure today would lose data.
+
+**Next is observability.** I have a written plan for a metrics stack: `kube-prometheus-stack`, a public read-only Grafana dashboard, and `/metrics` endpoints on the live apps. None of it is started. Logs and traces come after that.
+
+**Smaller open items:** I don't yet know whether my home IP is static, so DDNS may still be needed. And the per-app scaffolding (manifests, workflow, RoleBinding) is still copied by hand from the detailing repo when a new app migrates. That's the first thing I'd automate.

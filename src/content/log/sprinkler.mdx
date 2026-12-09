@@ -1,0 +1,76 @@
+---
+title: "Routing a season of sprinkler blowouts"
+project: "Sprinkler Service"
+summary: "A Next.js booking platform for sprinkler blowouts and backflow testing that geocodes addresses, groups jobs by zone and day, and orders each crew's route."
+category: "full-stack"
+order: 4
+tech: ["nextjs", "typescript", "postgres", "resend", "vitest", "kubernetes"]
+stats:
+  - { label: "background job types", value: "5" }
+  - { label: "tables", value: "7" }
+  - { label: "test files", value: "26" }
+  - { label: "status", value: "k3s deploy pending" }
+github: "https://github.com/Cwnelson215/sprinklerBlowouts"
+---
+
+## The problem
+
+Sprinkler blowouts are seasonal. In the fall, every house with an irrigation system needs its lines cleared before the first freeze, and a small crew can only do so many in a day. Backflow prevention testing has the same shape on a different calendar: a compliance check that a lot of customers need in the same window. Taking those bookings over the phone works until it doesn't, and the real cost isn't the phone calls. It's driving back and forth across town because Tuesday's jobs were booked in the order people called.
+
+I built a booking site that handles both services (blowouts get job numbers prefixed `SB`, backflow tests get `BF`). It also tries to make the day's driving sensible before a technician leaves the shop.
+
+## How it works
+
+It's a single Next.js App Router app. The customer flow is five steps: pick a service, enter an address, pick a date and time, give contact info, get a job number. The job number is also how customers look up or cancel a booking later at `/lookup/[jobNumber]`. Admins get a JWT-protected dashboard for bookings, availability, service zones and routes.
+
+Most of the interesting work happens after the booking is saved, in a background job queue that runs inside the same Node process. `instrumentation.ts` runs pending SQL migrations at boot, registers handlers for five job types (geocode an address, assign a route group, optimize routes, send an email, send reminders), schedules route optimization nightly at 2am and reminders at 8am Mountain time, and then polls every two seconds.
+
+Data lives in Postgres. Each table has its own repository module that maps snake_case rows to camelCase types, and the schema is one plain SQL migration applied by a small idempotent runner.
+
+## Decisions worth explaining
+
+**The queue is a Postgres table.** Earlier versions ran on AWS with MongoDB Atlas. When I moved the app to my k3s cluster, I rewrote the data layer for the shared CloudNativePG instance and kept the queue in the same database. Jobs have a priority, a `run_at`, and an attempt count. A failed job is retried with exponential backoff (one second doubling, capped at five minutes), up to three attempts. Recurring jobs use cron-style schedules, so reminders don't need a separate Kubernetes CronJob. Claiming a job is one statement:
+
+```sql
+WITH next AS (
+  SELECT id FROM jobs
+  WHERE status = 'PENDING' AND run_at <= now()
+  ORDER BY priority DESC, run_at ASC
+  FOR UPDATE SKIP LOCKED
+  LIMIT 1
+)
+UPDATE jobs j
+SET status = 'PROCESSING', attempts = attempts + 1
+FROM next
+WHERE j.id = next.id
+RETURNING j.*
+```
+
+`SKIP LOCKED` means two pollers can never claim the same job. The deployment runs one replica today, but I don't have to think about it if that changes.
+
+**The database refuses double bookings.** Two customers can open the same time slot at once. Instead of checking availability and hoping nothing changes before the insert, a partial unique index on `(available_date_id, booked_time)`, ignoring cancelled bookings, makes the second insert fail. The booking API catches Postgres error `23505` and returns a 409 that tells the customer the slot was just taken.
+
+**Geocoding is free first, paid second.** Addresses go to the US Census Bureau geocoder first. OpenCage is used only if the Census lookup fails and an API key is configured. Zone matching is a haversine distance check against circular zones, a center point plus a radius, in plain TypeScript. For "is this house inside our service area," PostGIS would have been more database than the problem needed.
+
+## What "route optimization" actually means here
+
+My résumé line for this project said "OSRM route optimization." Going back through the code, that's not quite right, so here's what's really there.
+
+Routing happens in two stages. At booking time, the date picker steers customers toward days the crew is already working in their zone. If a zone already has bookings, it shows those dates first, and it falls back to every valid date only when those are full or the customer opts out. This is the cheapest optimization there is: put nearby houses on the same day before any algorithm runs.
+
+Every booking for a given zone, date and service type goes into one route group. The optimizer orders the stops with a nearest-neighbor pass starting from the depot, then improves it with 2-opt. It uses straight-line haversine distances, and the depot stays fixed as the starting point. Estimated duration is a rough formula: 15 minutes per stop plus driving time at 25 mph.
+
+OSRM only appears on the admin routes page. The browser sends the ordered stops to the public OSRM demo server to get road-following geometry for the map, and falls back to straight lines if that call fails. The same page exports the route as a Google Maps link or a GPX file. There is also a DBSCAN clustering module with its own tests, but the production route worker doesn't call it.
+
+The rest of that résumé line holds up, with one update: Census geocoding and the job queue are real, but email now goes through Resend, not SES. My k3s cluster has no AWS IAM role to sign SES requests, so moving to the cluster meant switching providers. Every send is still recorded in an `email_logs` table.
+
+## Where it stands
+
+The Postgres rewrite is done and tested. The suite uses Vitest with a Testcontainers Postgres instance, applies the real migrations in `beforeAll`, and truncates between tests. The kustomize manifests, the certificate for `sprinkler.cwnel.com` and the GHCR deploy workflow are all in the repo. The first rollout hasn't happened yet: the app's database and role still need to be created in `platform-pg`, along with its `db-creds` Secret and the GitHub repo secrets. Until then it isn't live.
+
+## What I'd change
+
+- **Polling.** A two-second poll is a tradeoff between latency and idle queries. Postgres `LISTEN/NOTIFY` could wake the worker the moment a job is inserted.
+- **End-to-end tests.** The API routes and components have unit tests, but the five-step booking flow has no browser-level test. Playwright is the obvious next step.
+- **Road distances.** The optimizer and the duration estimate both use straight-line distance, and the map depends on a public demo server. Using real road distances in the optimizer, from a routing service I control, would make the numbers match the drive.
+- **The queue as a library.** The queue doesn't know anything about sprinklers, so it could be pulled out and reused by the other apps on the cluster.

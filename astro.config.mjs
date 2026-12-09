@@ -10,6 +10,15 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   site: 'https://cwnel.com',
   integrations: [mdx(), react(), sitemap()],
+  // Old URLs from before the rebuild: the main projects moved from projects/ into log/ posts.
+  redirects: {
+    '/infrastructure': '/log/bulbasaur',
+    '/projects/bulbasaur-infra': '/log/bulbasaur',
+    '/projects/balloon': '/log/balloon',
+    '/projects/10xlegal': '/log/10xlegal',
+    '/projects/sprinkler-service': '/log/sprinkler',
+    '/projects/pantry-bot': '/log/pantry-bot',
+  },
   vite: {
     plugins: [tailwindcss()],
   },

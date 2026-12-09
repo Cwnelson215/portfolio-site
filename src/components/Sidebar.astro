@@ -1,0 +1,77 @@
+---
+// The "explorer": the site's navigation drawn as a file tree. On narrow screens it collapses to
+// a compact bar with the same links.
+import { getCollection } from 'astro:content';
+
+interface Props {
+  // Which entry is open, e.g. "README.md", "log/balloon", "projects", "about.md".
+  active: string;
+}
+
+const { active } = Astro.props;
+const posts = (await getCollection('log')).sort((a, b) => a.data.order - b.data.order);
+const inProjects = active === 'projects' || active.startsWith('projects/');
+
+const fileClass = (isActive: boolean, indent: boolean) => [
+  'block py-2 pr-6 border-l-2 transition-colors',
+  indent ? 'pl-11' : 'pl-6',
+  isActive
+    ? 'bg-active text-text border-accent'
+    : 'border-transparent text-text-muted hover:text-text hover:bg-card',
+];
+
+const links = [
+  { label: 'github', href: 'https://github.com/Cwnelson215' },
+  { label: 'linkedin', href: 'https://www.linkedin.com/in/carter-nelson-63a684203' },
+  { label: 'email', href: 'mailto:cartern215@gmail.com' },
+];
+---
+
+<aside aria-label="Site" class="bg-panel border-b border-line md:border-b-0 md:border-r md:w-72 md:shrink-0 font-mono text-sm">
+  <div class="md:sticky md:top-0 md:max-h-screen md:overflow-y-auto py-4 md:py-6">
+    <a href="/" class="block px-6 pb-3 md:pb-6 text-[15px] font-bold text-text">
+      <span class="text-accent">~/</span>carter-nelson
+    </a>
+
+    <!-- Narrow screens: a single row of links. -->
+    <nav aria-label="Main" class="md:hidden flex flex-wrap gap-x-5 gap-y-2 px-6">
+      <a href="/" class:list={[active === 'README.md' ? 'text-text' : 'text-text-muted']}>readme</a>
+      <a href="/log" class:list={[active.startsWith('log') ? 'text-text' : 'text-text-muted']}>log/</a>
+      <a href="/projects" class:list={[inProjects ? 'text-text' : 'text-text-muted']}>projects/</a>
+      <a href="/about" class:list={[active === 'about.md' ? 'text-text' : 'text-text-muted']}>about</a>
+      <a href="/resume.pdf" class="text-text-muted">resume.pdf</a>
+    </nav>
+
+    <!-- Wide screens: the file tree. -->
+    <div class="hidden md:block">
+      <p class="px-6 py-2 text-[11px] tracking-[0.12em] text-text-muted">EXPLORER</p>
+      <nav aria-label="Main">
+        <a href="/" class:list={fileClass(active === 'README.md', false)} aria-current={active === 'README.md' ? 'page' : undefined}>README.md</a>
+        <a href="/log" class:list={['block px-6 py-2', active === 'log' ? 'text-text' : 'text-text-soft hover:text-text']} aria-current={active === 'log' ? 'page' : undefined}>
+          <span aria-hidden="true">▾ </span>log/
+        </a>
+        {posts.map((post) => {
+          const isActive = active === `log/${post.id}`;
+          return (
+            <a href={`/log/${post.id}`} class:list={fileClass(isActive, true)} aria-current={isActive ? 'page' : undefined}>
+              {post.id}.md
+            </a>
+          );
+        })}
+        <a href="/projects" class:list={['block px-6 py-2 mt-2', inProjects ? 'text-text' : 'text-text-soft hover:text-text']} aria-current={active === 'projects' ? 'page' : undefined}>
+          <span aria-hidden="true">{inProjects ? '▾ ' : '▸ '}</span>projects/
+        </a>
+        <a href="/about" class:list={fileClass(active === 'about.md', false)} aria-current={active === 'about.md' ? 'page' : undefined}>about.md</a>
+        <a href="/resume.pdf" class:list={fileClass(false, false)}>resume.pdf</a>
+      </nav>
+
+      <div class="mx-6 mt-8 pt-5 border-t border-line flex flex-col gap-2.5 text-[13px]">
+        {links.map((l) => (
+          <a href={l.href} class="text-accent hover:text-accent-light" {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+            {l.label} <span aria-hidden="true">↗</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </div>
+</aside>

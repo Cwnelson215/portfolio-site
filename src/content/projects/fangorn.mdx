@@ -32,7 +32,7 @@ wouldChange: "It started out syncing banks through Teller, CSV imports and Gmail
 - **Frontend**: SvelteKit (Svelte 5 runes) static SPA with D3 charts, embedded in and served by the Go binary
 - **Database**: PostgreSQL; a transfer is two transaction rows sharing a group id, so each side shows in its own account register
 - **AI**: Claude Messages API with structured output for receipt extraction, plus a read-only "Ask" chat over the household's data
-- **Hosting**: GHCR image deployed to the [self-hosted k3s platform](/projects/bulbasaur-infra), with its own database in the shared CloudNativePG cluster and Let's Encrypt TLS
+- **Hosting**: GHCR image deployed to the [self-hosted k3s platform](/log/bulbasaur), with its own database in the shared CloudNativePG cluster and Let's Encrypt TLS
 
 ## Testing
 
