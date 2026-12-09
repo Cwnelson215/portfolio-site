@@ -2,6 +2,8 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import TechBadge from '../../components/TechBadge.astro';
 import ButtonLink from '../../components/ButtonLink.astro';
+import StatusTag from '../../components/StatusTag.astro';
+import ShotGallery from '../../components/ShotGallery.astro';
 import { getCollection, render } from 'astro:content';
 import { readingMinutes } from '../../lib/reading';
 
@@ -24,12 +26,15 @@ const d = post.data;
   active={`log/${post.id}`}
   tabs={[{ label: `${post.id}.md`, href: `/log/${post.id}` }]}
 >
-  <article class="max-w-[820px] px-6 sm:px-10 lg:px-14 pt-14 sm:pt-16 pb-16">
+  <article class="max-w-[820px] mx-auto w-full px-6 sm:px-10 lg:px-14 pt-14 sm:pt-16 pb-16">
     <header class="mb-10 pb-8 border-b border-line">
       <p class="font-mono text-[13px] text-accent mb-4">
         log/{post.id}.md · {d.category} · {readingMinutes(post.body)} min read
       </p>
-      <p class="text-sm font-mono text-text-muted mb-2">{d.project}</p>
+      <div class="flex flex-wrap items-center gap-3 mb-3">
+        <p class="text-sm font-mono text-text-muted">{d.project}</p>
+        <StatusTag status={d.status} note={d.statusNote} showNote />
+      </div>
       <h1 class="text-3xl sm:text-[44px] leading-[1.1] font-semibold tracking-tight mb-5">{d.title}</h1>
       <p class="text-lg leading-relaxed text-text-muted mb-6">{d.summary}</p>
 
@@ -55,6 +60,8 @@ const d = post.data;
         </div>
       )}
     </header>
+
+    <ShotGallery shots={d.images} />
 
     <div class="prose">
       <Content />

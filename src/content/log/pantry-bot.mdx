@@ -1,4 +1,15 @@
 ---
+status: "live"
+images:
+  - src: "../../assets/shots/pantry-bot/01-dashboard.webp"
+    alt: "The Pantry Bot dashboard with item counts, an Expiring Soon table with colour-coded countdown badges, and saved recipes"
+    caption: "The dashboard puts what's about to expire first (demo pantry)."
+  - src: "../../assets/shots/pantry-bot/02-scanner.webp"
+    alt: "The in-browser barcode scanner reading a product barcode while it looks up the product"
+    caption: "Scanning a barcode in the browser…"
+  - src: "../../assets/shots/pantry-bot/03-prefilled.webp"
+    alt: "The add-item form filled in automatically from the barcode lookup with name, quantity and category"
+    caption: "…fills in the item from a product lookup."
 title: "Teaching a pantry app to suggest dinner"
 project: "Pantry Bot"
 summary: "An Express and Postgres pantry tracker that scans barcodes, suggests recipes from what you have using Spoonacular and Claude, and deducts ingredients when you cook."
@@ -9,7 +20,7 @@ stats:
   - { label: "external APIs", value: "4" }
   - { label: "test files", value: "23" }
   - { label: "model", value: "claude haiku 4.5" }
-  - { label: "hosting", value: "live on k3s" }
+  - { label: "recipes", value: "spoonacular + claude" }
 github: "https://github.com/Cwnelson215/pantryBot"
 live: "https://pantrybot.cwnel.com"
 ---

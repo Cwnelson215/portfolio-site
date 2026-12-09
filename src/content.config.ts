@@ -1,10 +1,26 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { STATUS_KEYS } from './lib/status';
+
+// Screenshots/photos. Paths are relative to the .mdx file, e.g. "../../assets/shots/<id>/01-home.png".
+// The first image is the cover used on cards. kind "phone" renders portrait shots narrower.
+const shots = (image: () => z.ZodType) =>
+  z.array(z.object({
+    src: image(),
+    alt: z.string(),
+    caption: z.string().optional(),
+    kind: z.enum(['desktop', 'phone']).default('desktop'),
+  })).default([]);
+
+// Development stage, see src/lib/status.ts. statusNote is a short detail, e.g. "first k3s rollout pending".
+const status = { status: z.enum(STATUS_KEYS), statusNote: z.string().optional() };
 
 // Secondary write-ups: everything that isn't one of the main case studies.
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/projects' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
+    ...status,
+    images: shots(image),
     title: z.string(),
     description: z.string(),
     tier: z.enum(['1', '2']),
@@ -26,7 +42,9 @@ const projects = defineCollection({
 // The main case studies, written as short blog posts. Shown in the sidebar as log/<id>.md.
 const log = defineCollection({
   loader: glob({ pattern: '**/*.mdx', base: './src/content/log' }),
-  schema: z.object({
+  schema: ({ image }) => z.object({
+    ...status,
+    images: shots(image),
     // Post headline, e.g. "Turning catalog exports into a weekly worklist".
     title: z.string(),
     // Project name, e.g. "Balloon".

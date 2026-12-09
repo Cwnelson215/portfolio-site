@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ButtonLink from '../components/ButtonLink.astro';
 import PostCard from '../components/PostCard.astro';
+import StatusTag from '../components/StatusTag.astro';
+import ShotCover from '../components/ShotCover.astro';
 import { getCollection } from 'astro:content';
 import { readingMinutes } from '../lib/reading';
 
@@ -11,7 +13,7 @@ const rest = posts.filter((p) => p !== pinned);
 ---
 
 <BaseLayout title="Home" active="README.md">
-  <div class="max-w-[900px] px-6 sm:px-10 lg:px-14 pt-16 sm:pt-20 pb-14">
+  <div class="max-w-[960px] mx-auto w-full px-6 sm:px-10 lg:px-14 pt-16 sm:pt-20 pb-14">
     <p class="font-mono text-sm text-text-muted mb-5"><span class="text-accent">#</span> README</p>
     <h1 class="text-4xl sm:text-5xl lg:text-[56px] leading-[1.08] font-semibold tracking-tight mb-6">
       Carter Nelson. Full-stack developer who also runs the servers.
@@ -28,10 +30,15 @@ const rest = posts.filter((p) => p !== pinned);
   </div>
 
   {pinned && (
-    <section aria-labelledby="pinned" class="max-w-[900px] px-6 sm:px-10 lg:px-14 pb-14">
+    <section aria-labelledby="pinned" class="max-w-[960px] mx-auto w-full px-6 sm:px-10 lg:px-14 pb-14">
       <h2 id="pinned" class="font-mono text-[13px] font-medium tracking-[0.08em] text-text-muted mb-4">## PINNED</h2>
-      <article class="group relative border border-line rounded-xl bg-card p-6 sm:p-8 hover:border-line-strong transition-colors">
-        <p class="font-mono text-[13px] text-accent mb-3">log/{pinned.id}.md · {readingMinutes(pinned.body)} min</p>
+      <article class="group relative border border-line rounded-xl bg-card overflow-hidden hover:border-line-strong transition-colors">
+        {pinned.data.images[0] && <ShotCover shot={pinned.data.images[0]} eager />}
+        <div class="p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <p class="font-mono text-[13px] text-accent">log/{pinned.id}.md · {readingMinutes(pinned.body)} min</p>
+          <StatusTag status={pinned.data.status} note={pinned.data.statusNote} class="relative z-10" />
+        </div>
         <h3 class="text-2xl sm:text-[32px] leading-tight font-semibold mb-3.5">
           <a href={`/log/${pinned.id}`} class="text-text after:absolute after:inset-0 group-hover:text-accent-light">
             {pinned.data.project}: {pinned.data.title}
@@ -48,15 +55,16 @@ const rest = posts.filter((p) => p !== pinned);
             ))}
           </dl>
         )}
+        </div>
       </article>
     </section>
   )}
 
-  <section aria-labelledby="log" class="max-w-[900px] px-6 sm:px-10 lg:px-14 pb-20">
+  <section aria-labelledby="log" class="max-w-[960px] mx-auto w-full px-6 sm:px-10 lg:px-14 pb-20">
     <h2 id="log" class="font-mono text-[13px] font-medium tracking-[0.08em] text-text-muted mb-4">## log/</h2>
     <div class="grid sm:grid-cols-2 gap-4">
       {rest.map((post) => (
-        <PostCard id={post.id} title={post.data.title} summary={post.data.summary} category={post.data.category} minutes={readingMinutes(post.body)} />
+        <PostCard id={post.id} title={post.data.title} summary={post.data.summary} category={post.data.category} minutes={readingMinutes(post.body)} status={post.data.status} statusNote={post.data.statusNote} cover={post.data.images[0]} />
       ))}
     </div>
     <p class="mt-8 font-mono text-sm">

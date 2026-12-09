@@ -1,4 +1,16 @@
 ---
+status: "deploy-pending"
+statusNote: "Postgres rewrite done; first k3s rollout pending"
+images:
+  - src: "../../assets/shots/sprinkler/01-route.webp"
+    alt: "The admin route page with a five-stop route drawn on a street map, the ordered stop list and export buttons"
+    caption: "A day's route: stop order from nearest-neighbor + 2-opt, road lines from OSRM, export to Google Maps or GPX (demo bookings)."
+  - src: "../../assets/shots/sprinkler/02-dates.webp"
+    alt: "The booking calendar for a service zone, with open-slot counts on available days and one date selected"
+    caption: "The date picker offers days the crew is already in the customer's zone."
+  - src: "../../assets/shots/sprinkler/03-bookings.webp"
+    alt: "The admin bookings table with job numbers, customers, zones, scheduled windows and status filters"
+    caption: "Admin bookings with status filters."
 title: "Routing a season of sprinkler blowouts"
 project: "Sprinkler Service"
 summary: "A Next.js booking platform for sprinkler blowouts and backflow testing that geocodes addresses, groups jobs by zone and day, and orders each crew's route."
@@ -9,7 +21,7 @@ stats:
   - { label: "background job types", value: "5" }
   - { label: "tables", value: "7" }
   - { label: "test files", value: "26" }
-  - { label: "status", value: "k3s deploy pending" }
+  - { label: "services", value: "blowouts + backflow" }
 github: "https://github.com/Cwnelson215/sprinklerBlowouts"
 ---
 

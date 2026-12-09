@@ -1,4 +1,10 @@
 ---
+status: "live"
+statusNote: "Hosts the live apps on this site"
+images:
+  - src: "../../assets/shots/bulbasaur/01-cluster.webp"
+    alt: "Terminal output from kubectl showing all pods running, three TLS certificates ready and the Postgres cluster healthy"
+    caption: "The cluster today: every app and platform pod running, TLS certificates ready, Postgres healthy."
 title: "Moving my apps off AWS onto a server at home"
 project: "Bulbasaur"
 summary: "How I replaced a Pulumi-built AWS platform with a single-node k3s cluster at home: operator-managed Postgres, DNS-01 TLS, and a least-privilege CI deployer that reaches the cluster over Tailscale."

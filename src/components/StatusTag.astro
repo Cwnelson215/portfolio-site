@@ -1,0 +1,25 @@
+---
+// Development-stage pill: coloured dot + label. `note` adds detail in the tooltip and, when `showNote`, inline.
+import { STATUSES, type Status } from '../lib/status';
+
+interface Props {
+  status: Status;
+  note?: string | undefined;
+  showNote?: boolean;
+  class?: string;
+}
+const { status, note, showNote = false, class: className } = Astro.props;
+const s = STATUSES[status];
+const title = note ? `${s.hint}. ${note}` : s.hint;
+---
+
+<span class:list={['inline-flex items-center gap-2 font-mono text-xs leading-none', className]} title={title}>
+  <span
+    class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full border whitespace-nowrap"
+    style={`color:${s.color};border-color:color-mix(in srgb, ${s.color} 40%, transparent);background:color-mix(in srgb, ${s.color} 10%, transparent)`}
+  >
+    <span class="size-1.5 rounded-full" style={`background:${s.color}`} aria-hidden="true"></span>
+    <span><span class="sr-only">Status: </span>{s.label}</span>
+  </span>
+  {showNote && note && <span class="text-text-muted">{note}</span>}
+</span>

@@ -27,8 +27,10 @@ npm run preview    # Serve the built dist/ locally
   - `log/` — the main case studies as short blog posts (the résumé projects), shown in the sidebar as `log/<id>.md`
   - `projects/` — secondary write-ups (everything else), listed under `projects/`
 - Layout is an "IDE shell" (design B1): `BaseLayout.astro` = file-tree `Sidebar.astro` + tab strip + status bar; theme tokens in `src/styles/global.css`
+- Every log/projects entry has a `status` (stage tag; values and colours in `src/lib/status.ts`) plus an optional `statusNote`
+- Screenshots live in `src/assets/shots/<id>/*.webp` and are listed under `images:` in the entry's frontmatter (first = card cover; `kind: "phone"` for portrait shots). Capture them from local runs with fake data only, never from logged-in production accounts
 - Balloon is client work: keep `log/balloon.mdx` generic — never name the employer, titles, figures or catalog size
-- `public/resume.pdf` is deliberately an older résumé without the employer name; don't replace it with the current `~/Dev/resume` PDF (it names the employer and has Balloon figures)
+- `public/resume.pdf` is a copy of `~/Dev/resume/Carter-Nelson-Resume.pdf` (the user chose to publish it as is, employer name included); re-copy it after rebuilding the résumé. The Balloon post itself stays generic
 - `src/styles/` — Tailwind / global CSS
 - `public/` — static assets served as-is
 - `dist/` — build output (generated)
