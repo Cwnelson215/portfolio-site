@@ -9,19 +9,19 @@ const skillTiers = [
     label: 'Core',
     note: 'What I build with daily',
     tone: 'accent',
-    items: ['TypeScript', 'React', 'Node.js / Express', 'PostgreSQL', 'AWS', 'Pulumi (IaC)', 'Docker'],
+    items: ['TypeScript', 'React', 'Node.js / Express', 'PostgreSQL', 'Docker', 'Kubernetes (k3s)'],
   },
   {
     label: 'Proficient',
     note: 'Comfortable, used across projects',
     tone: 'green',
-    items: ['Next.js', 'Astro', 'Tailwind CSS', 'Drizzle ORM', 'Kubernetes (k3s)', 'GitHub Actions', 'Vitest / Playwright', 'REST & WebSocket'],
+    items: ['Next.js', 'Go', 'SvelteKit', 'Astro', 'Tailwind CSS', 'Drizzle ORM', 'GitHub Actions', 'AWS', 'Pulumi (IaC)', 'Vitest / Playwright', 'REST & WebSocket'],
   },
   {
     label: 'Familiar',
     note: 'Shipped with, reach for when it fits',
     tone: 'muted',
-    items: ['Python', 'Rust', 'Go', 'Vue', 'MongoDB'],
+    items: ['Python', 'Rust', 'GStreamer / WebRTC', 'Vue', 'MongoDB', 'Electron'],
   },
 ];
 
@@ -45,9 +45,9 @@ const toneClasses = {
       </p>
       <p>
         My projects span enterprise SaaS, real-time multiplayer games, AI-powered applications, and
-        platform engineering. I designed a cost-optimized AWS platform with Pulumi that hosts every
-        app in this portfolio for under $40/month — and I'm now migrating it onto a self-hosted
-        Kubernetes cluster I run myself.
+        platform engineering. My live apps run on a self-hosted Kubernetes cluster I built and run
+        myself; before that, I designed a cost-optimized AWS platform with Pulumi that hosted them
+        for under $40/month, until I migrated everything home and retired it.
       </p>
       <p>
         I'm looking for a role where I can contribute to complex systems, learn from experienced
@@ -73,10 +73,11 @@ const toneClasses = {
           <h2 class="text-sm font-mono uppercase tracking-wider text-accent-green">Currently Building</h2>
         </div>
         <p class="text-text-muted leading-relaxed">
-          Migrating my applications off AWS onto a self-hosted <strong class="text-text">k3s</strong>
-          cluster running on a home server — CloudNativePG for Postgres, cert-manager for TLS, and
-          a GitHub Actions → Tailscale → kustomize deploy pipeline.
-          <a href="/infrastructure" class="text-accent-green hover:underline">Read the full story →</a>
+          With the move off AWS finished, I'm building on top of my self-hosted
+          <strong class="text-text">k3s</strong> cluster: getting the remaining apps deployed, adding
+          off-box Postgres backups, and then an observability stack (Prometheus, Grafana, Loki,
+          OpenTelemetry) so every app reports real traffic.
+          <a href="/infrastructure" class="text-accent-green hover:underline">See the platform →</a>
         </p>
       </div>
     </section>

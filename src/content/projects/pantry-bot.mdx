@@ -3,8 +3,9 @@ title: "Pantry Bot"
 description: "AI-powered pantry management app with barcode scanning, recipe personalization via Claude API, and nutritional tracking."
 tier: "1"
 rank: 5
-tech: ["Express.js", "TypeScript", "PostgreSQL", "Drizzle ORM", "Claude API", "Vitest", "Pulumi", "AWS ECS", "Docker"]
-github: "https://github.com/Cwnelson215/pantry-bot"
+tech: ["Express.js", "TypeScript", "PostgreSQL", "Drizzle ORM", "Claude API", "Vitest", "Docker", "Kubernetes"]
+github: "https://github.com/Cwnelson215/pantryBot"
+live: "https://pantrybot.cwnel.com"
 featured: true
 problem: "People waste food because they lose track of what's in their pantry, don't know what to cook with available ingredients, and buy duplicates at the store. Needed an app that tracks inventory, suggests recipes from what you have, and generates smart grocery lists."
 decisions:
@@ -32,7 +33,7 @@ Server-rendered Express application with multiple external API integrations:
 - **Database**: PostgreSQL with Drizzle ORM for type-safe queries
 - **AI**: Anthropic Claude API for recipe personalization and ingredient suggestions
 - **External APIs**: Spoonacular (recipes), USDA Food Data Central (nutrition), OpenFoodFacts (barcodes)
-- **Infrastructure**: Docker + Pulumi deploying to ECS Fargate
+- **Infrastructure**: Docker image on GHCR, deployed to the [self-hosted k3s platform](/projects/bulbasaur-infra) with Postgres in CloudNativePG (originally ran on ECS Fargate via Pulumi)
 
 ## API Integrations
 

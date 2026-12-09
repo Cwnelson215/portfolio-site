@@ -1,0 +1,33 @@
+---
+title: "Terrafactorem"
+description: "Browser-based procedural map generator in React: seeded simplex noise, island masks and height-moisture biomes rendered to a pannable canvas, served by a stateless Express container."
+tier: "2"
+rank: 14
+tech: ["React", "TypeScript", "Vite", "Zustand", "simplex-noise", "Express.js", "Docker"]
+github: "https://github.com/Cwnelson215/terraFactorem"
+featured: false
+problem: "I wanted a quick way to explore fantasy-style world maps by turning a few knobs and seeing the result straight away, and to be able to get the same map back later from a single number instead of saving an image."
+decisions:
+  - title: "All generation happens in the browser"
+    description: "The noise, masks and biome assignment run client-side in a Zustand store. The Express server only serves the Vite build and a /health endpoint, so the container is stateless and has no database."
+  - title: "One seed reproduces the whole map"
+    description: "An Alea PRNG seeds the simplex noise, the moisture layer uses a fixed offset of the same seed, and archipelago island centers are drawn from another offset. The same seed and settings always produce the same map."
+  - title: "Map types are masks over the same noise"
+    description: "Height is fractal Brownian motion noise multiplied by a shape mask: a radial falloff for a continent, the maximum of four to six seeded island masks for an archipelago, and a raised, quartic falloff for a pangaea. Biomes then come from height and moisture together, Whittaker-style."
+features:
+  - "Seed input with a random-seed button"
+  - "Sliders for scale, octaves, persistence and lacunarity"
+  - "Continent, archipelago and pangaea map types, with an island-mask toggle"
+  - "Twelve biomes, from deep water and beach to tundra and snow peaks"
+  - "Map regenerates automatically, debounced, as settings change"
+  - "Canvas view with drag-to-pan and scroll-to-zoom"
+wouldChange: "The 2D/3D toggle is in place and three.js and react-three-fiber are already dependencies, but the 3D view is still a \"coming soon\" placeholder. Generation also runs synchronously on the main thread when settings change, so moving it to a Web Worker is the obvious next step before larger maps."
+---
+
+## Architecture
+
+- **Client**: React and Vite with a Zustand store holding the generation parameters and the current map
+- **Engine**: Plain TypeScript modules for seeded noise (`simplex-noise` + Alea), fBm heightmaps, shape masks and biome lookup, producing `Float32Array` height and moisture grids
+- **Rendering**: Biomes are colored into an `ImageData` buffer and drawn to a 2D canvas; pan and zoom live in refs so dragging redraws the canvas without React re-renders
+- **Server**: Express serving the static build with an SPA fallback and `GET /health`
+- **Hosting**: Multi-stage Docker image running as a non-root user; originally deployed on AWS ECS via Pulumi, not currently deployed

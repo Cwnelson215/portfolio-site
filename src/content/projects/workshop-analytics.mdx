@@ -1,0 +1,34 @@
+---
+title: "Workshop Analytics"
+description: "Electron desktop app that pulls a university makerspace's 3D printing, poster and laser cutting records from monday.com into monthly reports for any date range."
+tier: "2"
+rank: 18
+tech: ["Electron", "Node.js", "Monday.com API", "ExcelJS", "electron-builder", "PowerShell", "GitHub Actions"]
+featured: false
+problem: "The workshop tracks every 3D print, poster and laser cutting job as a row on monday.com boards, but monday.com doesn't produce the monthly counts the workshop reports on. This app takes a start and end date and turns the three boards into one report."
+decisions:
+  - title: "A report that opens in the browser, with Excel built in"
+    description: "The app writes the report as a standalone HTML file and opens it in the default browser, then closes. The Excel version is generated with ExcelJS and embedded in the same page as a data URI download link, so there's no save dialog and nothing to clean up."
+  - title: "Board layout lives in configuration"
+    description: "Board, group and column IDs are read from environment settings rather than code, and a small discover script lists a board's columns and groups to fill them in. Board and group IDs are checked to be numeric or alphanumeric before they go into a GraphQL query."
+  - title: "Same self-updating release pipeline as the poster kiosks"
+    description: "A version tag builds the NSIS installer on a Windows runner and publishes it as a GitHub Release. A SYSTEM scheduled task checks for updates at startup and nightly, verifies the SHA-256 checksum and installs silently, sharing one read-only update token with the Poster Submit kiosks."
+features:
+  - "Three boards fetched in parallel with cursor pagination, 500 items per page"
+  - "Blank dates forward-filled from the previous row before filtering"
+  - "3D printing broken down by FDM and SLA per month"
+  - "Posters by material, with the Synthetic column hidden when a range has none"
+  - "Laser cutting requests, pieces and total cutting time per month"
+  - "Excel workbook with one sheet per queue and times stored as real Excel durations"
+  - "Version in the title bar and a Check for Updates progress window"
+wouldChange: "Each report downloads every item in each board group and filters by date on the machine, so it gets slower as the boards grow; filtering by date in the monday.com query would fix that. The cutover to printing every poster on matte is a hard-coded date in the poster processor, and the repo has no tests yet."
+---
+
+## Architecture
+
+- **Shell**: Electron main process with a context-isolated preload; the renderer asks for a report over IPC
+- **Data**: monday.com GraphQL API with a 30-second request timeout, reading column text values per item
+- **Processing**: one processor per queue groups items by month and appends a totals row
+- **Output**: escaped HTML tables plus an ExcelJS workbook, written to a temp file and opened externally
+- **Secrets**: the API token lives in a `.env` under ProgramData that the installer places and updates never touch; the build stops if a `.env` could be packaged
+- **Release**: GitHub Actions on tag push builds with electron-builder, writes a checksum and publishes the Release

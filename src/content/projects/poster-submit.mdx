@@ -1,0 +1,38 @@
+---
+title: "Poster Submit"
+description: "Windows kiosk app for a university makerspace that checks, prices and prints poster requests on a 44-inch roll printer, then records each print on monday.com."
+tier: "2"
+rank: 17
+tech: ["Python", "Tkinter", "Pillow", "PyMuPDF", "pywin32", "Monday.com API", "PyInstaller", "Inno Setup", "GitHub Actions"]
+featured: false
+problem: "Poster printing on a large-format roll printer goes wrong in predictable ways: sizes that don't match the file's proportions, images too low-resolution to print well, posters wider than the loaded roll. Every print also has to be recorded and billed on the workshop's monday.com board. The kiosk walks patrons from file to printed poster and records the job without staff typing anything in."
+decisions:
+  - title: "Bill the paper used, and turn posters to use less of it"
+    description: "Every print takes the full width of the roll, so a poster is priced as roll width times the length of roll it uses. The app puts the poster's longer side across the roll when it fits, so a 24 by 36 inch poster prints sideways and uses 24 inches of roll instead of 36. The roll width is read from the printer over SNMP at startup, with a configured fallback."
+  - title: "Patch saved driver settings instead of rebuilding them"
+    description: "Staff save Epson's own print settings once through a Printer Setup shortcut. For each job the app changes only the page size and copies in that saved Windows DEVMODE, leaving Epson's private settings alone, and checks that the driver really set up a page of that size before drawing, since drivers quietly shrink sizes they can't do."
+  - title: "Kiosks that update themselves from GitHub Releases"
+    description: "A tag push runs the tests, builds the installer and publishes a Release. A scheduled task running as SYSTEM checks for it at startup and nightly, verifies the download against a SHA-256 file, and installs silently, waiting for any patron mid-submission. The repo is tracked by its permanent ID, and the build stops if a .env file could end up in the installer."
+features:
+  - "Multi-poster submissions with per-poster size and copies"
+  - "Aspect-ratio checks that offer the closest matching sizes, plus swapped-side and low-DPI warnings"
+  - "Fit or fill preview, printed exactly as previewed"
+  - "Live price list at a configurable rate per square foot of paper used"
+  - "monday.com item per visit, with subitems when posters differ in size and file upload to a File column"
+  - "Board setup validated against the real columns and their types before anything is sent"
+  - "Shared-computer install: opens at every sign-in, one copy per session, name prefilled from Windows"
+wouldChange: "Whether a patron clicked Print or Cancel in Epson's preview has to be inferred: from the Windows print queue, then from where the mouse pointer was when the preview closed, and if neither settles it the poster counts as printed. I'd want a dependable signal for that. The README also notes that any signed-in student can read the kiosk's .env, so the tokens are kept to the least access possible."
+---
+
+## Architecture
+
+- **UI**: Tkinter step-by-step wizard with drag-and-drop through `tkinterdnd2`; slow work runs on a background thread that reports back through a queue the window polls every 100 ms
+- **Files**: Pillow and PyMuPDF read each file's pixel size, saved DPI or PDF page size, including sideways phone photos
+- **Printing**: Windows GDI through pywin32 and ctypes; pages are drawn in strips of at most 48 MB, since a 44 by 100 inch poster at 200 DPI is about 500 MB of pixels
+- **Records**: monday.com GraphQL API, with files sent as a multipart upload; the item is created only after the patron clicks Print in Epson's preview
+- **Packaging**: PyInstaller bundle wrapped in an Inno Setup installer, built on a Windows runner by GitHub Actions
+- **Updates**: a PowerShell updater registered as a scheduled task, plus a password-protected staff menu in the app that can trigger it on locked-down accounts
+
+## Testing
+
+A pytest suite covers sizing and pricing logic, print layout, monday.com value formatting, config, the updater and session handling. The layout and drawing code is platform-independent, so it is tested off Windows, and the release workflow stops if any test fails.

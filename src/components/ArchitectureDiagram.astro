@@ -5,7 +5,7 @@
 const apps = [
   { name: 'pantry-bot', ns: 'pantry-bot', status: 'live' },
   { name: 'detailing', ns: 'detailing', status: 'live' },
-  { name: 'zombie-app', ns: 'zombie-app', status: 'pending' },
+  { name: 'fangorn', ns: 'fangorn', status: 'live' },
   { name: 'sprinkler', ns: 'sprinkler-service', status: 'pending' },
 ];
 
@@ -63,7 +63,7 @@ const Arrow = '↓';
                 {app.name}
               </p>
               <p class="text-[10px] font-mono text-text-muted mt-0.5">
-                {app.status === 'live' ? 'pod · live' : 'pod · pending'}
+                {app.status === 'live' ? 'pod · live' : 'pod · deploy pending'}
               </p>
             </div>
           ))}
@@ -93,8 +93,8 @@ const Arrow = '↓';
     Public traffic resolves through Cloudflare DNS for cwnel.com (DNS-only, no proxy), enters
     through a home-router WAN port-forward, and reaches the single-node bulbasaur k3s cluster.
     Traefik handles ingress while cert-manager issues TLS certificates from Let's Encrypt using
-    the DNS-01 challenge. Requests route to per-namespace application pods — pantry-bot and
-    detailing are live; zombie-app and sprinkler-service are pending a Postgres rewrite. Apps
+    the DNS-01 challenge. Requests route to per-namespace application pods — pantry-bot,
+    detailing and fangorn are live; sprinkler-service has manifests ready and its first deploy pending. Apps
     share a single CloudNativePG-managed Postgres cluster (platform-pg) with per-app databases
     and roles. Deployment is GitOps-style: GitHub Actions builds an image, pushes it to the
     public GitHub Container Registry, joins the tailnet over Tailscale, and applies kustomize

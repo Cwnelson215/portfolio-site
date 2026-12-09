@@ -1,0 +1,34 @@
+---
+title: "Gradient"
+description: "2D landscape design app in React and Konva for drawing property plans to scale, with layers, measurement, undo, print-ready exports, material summaries and 3D model export."
+tier: "2"
+rank: 12
+tech: ["React", "TypeScript", "Vite", "Konva", "Zustand", "Immer", "Three.js", "Express.js", "Docker"]
+github: "https://github.com/Cwnelson215/gradient"
+featured: false
+problem: "Sketching a landscaping plan for a yard usually means graph paper or heavyweight CAD software. I wanted something in the browser where you can lay out a property to scale, draw the house, hardscape, plants and water features, and come away with a printable plan and a rough list of materials."
+decisions:
+  - title: "Konva layers instead of SVG or the DOM"
+    description: "The plan is drawn on separate Konva layers for the grid, objects, interaction and labels. The grid adapts to zoom with a subdivision chain where each level evenly divides the one above, and drawing snaps to the grid and to existing points."
+  - title: "Overlapping houses and boundaries merge into one shape"
+    description: "When a new house or boundary polygon overlaps an existing one of the same type, the two are unioned with polygon-clipping and replaced by a single object, so a house drawn in pieces ends up as one outline."
+  - title: "3D became an export, not a view"
+    description: "An early version had an in-app react-three-fiber scene with terrain sculpting and orbit and first-person cameras. That was removed to keep the app focused on the 2D plan; three.js now builds a scene from the plan only when exporting GLB or OBJ files for Blender or other tools."
+features:
+  - "Drawing tools for boundaries, houses, fences, paths, patios, retaining walls, trees, shrubs, beds, lawns, ponds, pools, irrigation and text"
+  - "Select, move, copy, paste and duplicate, with undo and redo up to 50 steps"
+  - "Layers panel to show, hide, lock and reorder objects"
+  - "Measure tool, snap-to-grid at 1/12 spacing and alignment snap guides"
+  - "PNG print layout with title block, scale bar, legend and north arrow"
+  - "Material summary of count, area and length by object type"
+  - "GLB and OBJ+MTL export, plus light and dark themes"
+wouldChange: "Projects are saved only in the browser's local storage or as a downloaded JSON file, since the Express server just serves the static build. There are no automated tests yet, so the geometry code (polygon merging, area and length math, grid levels) would be the first place to add them."
+---
+
+## Architecture
+
+- **Client**: React 18 SPA built with Vite; `PlanView` coordinates the Konva stage and the active drawing tool
+- **State**: Zustand store with Immer and the `persist` middleware; undo and redo keep up to 50 project snapshots, and only the project and theme are persisted
+- **Geometry**: `polygon-clipping` for unions, plus shared helpers for coordinates, area, length and grid snapping at 8 pixels per foot
+- **Export**: An offscreen Konva render for the print layout, and three.js `GLTFExporter` and `OBJExporter` (with a generated MTL file) for 3D; boundaries, irrigation and annotations are skipped in 3D
+- **Server and hosting**: Express serving the build and `GET /health` in a Docker image; originally deployed on AWS ECS via Pulumi, not currently deployed

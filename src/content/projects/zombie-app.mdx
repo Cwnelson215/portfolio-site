@@ -2,7 +2,7 @@
 title: "Zombie Tag"
 description: "Real-time multiplayer zombie tag game with WebSocket communication, push notifications, and live infection tracking."
 tier: "2"
-rank: 6
+rank: 15
 tech: ["React 19", "Express.js", "Socket.io", "MongoDB", "Vite", "Docker", "AWS ECS", "Pulumi"]
 github: "https://github.com/Cwnelson215/zombieApp"
 featured: false
@@ -31,4 +31,4 @@ Real-time multiplayer application built on WebSocket communication:
 - **Frontend**: React 19 SPA with Socket.io client, responsive mobile-first design
 - **Backend**: Express.js with Socket.io server, MongoDB for game state persistence
 - **Real-time**: Socket.io rooms per game, broadcast on tag/join/leave events
-- **Infrastructure**: Docker + Pulumi deploying to ECS Fargate with GitHub Actions CI/CD
+- **Infrastructure**: Docker + Pulumi deploying to ECS Fargate with GitHub Actions CI/CD (offline since the AWS platform was retired; moving to k3s after a MongoDB → Postgres rewrite)

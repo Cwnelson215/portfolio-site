@@ -1,0 +1,41 @@
+---
+title: "Schedule Maker"
+description: "Weekly shift-schedule solver for a university makerspace: a branch-and-bound search over valid rosters, scored by configurable rules, with browser and Windows desktop front ends."
+tier: "2"
+rank: 11
+tech: ["TypeScript", "React", "Vite", "Electron", "Vitest", "Web Workers", "Cloudflare Pages", "Cloudflare D1", "GitHub Actions"]
+github: "https://github.com/Hbll-Workshop/makerScheduling"
+featured: false
+problem: "Building a weekly desk schedule by hand means juggling everyone's availability, preferred and non-preferred hours, weekly hour targets and caps, and an exact headcount for every open hour. Schedule Maker searches the space of valid rosters and returns the best few, scored against rules the admin can weight."
+decisions:
+  - title: "Shift shapes are generated, not filtered"
+    description: "For each employee and day, the solver enumerates every legal day-pattern up front: contiguous blocks inside the operating window and the person's availability that respect shift length, daily hours and split-shift gap rules. The search then chooses among patterns instead of individual hours, so an illegal shift is never built and never needs rejecting."
+  - title: "Penalty-only scoring makes pruning sound"
+    description: "Every schedule starts at 100 and rules only subtract, so a partial schedule's score is an upper bound on everything beneath it, and any branch already below the threshold is discarded. Rules that can only be judged at the end, like hours below target, report a lower bound on their final penalty that must be non-negative, monotone and exact at completion."
+  - title: "Correctness checked against brute force"
+    description: "A test computes the answer twice on a fixture small enough to enumerate: once by naive exhaustion and once by the real solver, across six rule configurations and a range of thresholds. The sets must be identical. Property tests also walk random paths to check every rule's bound, and plant deliberately broken rules to prove the harness catches them."
+features:
+  - "Five-step flow: employees and availability, hourly coverage, generate, hand edit, export"
+  - "Search reports whether it was proven exhaustive or cut short by its node or time budget"
+  - "Restart passes with jittered decision order, sharing one pool of best results"
+  - "Hand-editing painter for desk and off-desk hours, with suggestions for uncovered hours"
+  - "CSV export as a week grid or a shift list"
+  - "Undo/redo, autosave, and backup files that move projects between browser and desktop"
+  - "Project sync between computers through a Cloudflare Pages Function and D1"
+wouldChange: "The README lists constraint propagation as not built yet; it would let large rosters finish instead of hitting the time limit. Coverage is also a plain headcount per hour with no roles or skills, and saved schedules export only to CSV, not to calendar files or a printable week."
+---
+
+## Architecture
+
+- **Solver core**: dependency-free TypeScript; incremental search state with apply/undo, local rules precomputed into a lookup table and global rules that supply monotone bounds
+- **Search order**: day-major, so coverage becomes checkable after each day is staffed, with the most constrained slots first and candidates ranked by how much unmet coverage they fill
+- **Hard prunes**: coverage reachability, weekly hour caps, and over-staffing are checked before any score bounds; hard constraints are never scored
+- **Results**: a bounded top-K heap, with anything dropped by the cap stated in the report
+- **Frontend**: React with Vite; the solver runs in a Web Worker so the page stays responsive, and the same core runs from a CLI
+- **Desktop**: Electron shell serving the built app over a private `app://` scheme, packaged as a per-user Windows installer with electron-builder
+- **Hosting**: Cloudflare Pages behind Cloudflare Access; saves carry the version they started from, so a conflicting save is refused and the user picks which copy to keep
+- **CI**: GitHub Actions runs the tests and build on every push and deploys to Pages from `main`
+
+## Scores Are Relative
+
+Penalties are absolute counts, so a bigger roster scores well below 100 even when its schedule is good. Instead of guessing a threshold, a calibrate mode finds the best achievable score and suggests one from it.

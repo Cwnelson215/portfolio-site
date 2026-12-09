@@ -1,0 +1,39 @@
+---
+title: "Arcadia"
+description: "Self-hosted Stadia-style cloud gaming in Rust and GStreamer: games run on a home server, stream as hardware-encoded WebRTC over Tailscale, and take browser input back."
+tier: "1"
+rank: 3
+tech: ["Rust", "GStreamer", "WebRTC", "VA-API", "JavaScript", "Tailscale", "GitHub Actions", "systemd"]
+github: "https://github.com/Cwnelson215/arcadia"
+featured: true
+problem: "Off-the-shelf game streaming (Sunshine + Moonlight) already works, so this was a choice to learn: I wanted to understand the whole cloud-gaming pipeline — capture, low-latency encode, transport and input injection — by building it myself on the home server's AMD iGPU, and play from any browser on my tailnet with nothing to install."
+decisions:
+  - title: "Build above the codec, not below it"
+    description: "The from-scratch line sits above the encoder and RTP stack. A Rust binary assembles a GStreamer pipeline (capture, VA-API H.264 encode, webrtcbin) and owns signaling, input and game launching, instead of reimplementing codecs. GStreamer with gstreamer-rs was picked over Pion (Go) and aiortc (Python)."
+  - title: "Tailscale instead of NAT traversal"
+    description: "Every client joins the tailnet, so the server's Tailscale address works as a direct ICE candidate with no STUN or TURN server and no port-forward. The trade-off is that it's private to tailnet devices rather than a public service. The tailnet's 1280-byte MTU meant RTP packets had to be capped at 1200 bytes, or keyframes fragmented and the video stayed black."
+  - title: "Input through uinput virtual devices"
+    description: "Keyboard, mouse and gamepad events arrive over a WebRTC data channel and are injected as uinput devices, with the gamepad appearing as a virtual Xbox 360 pad so SDL games map it automatically. Keyboard and mouse started on X11 XTEST and moved to uinput because XTEST calls and screen capture serialized on the single-threaded X server and made the video stutter."
+features:
+  - "1280x720 at 60 fps H.264, hardware-encoded on the Vega iGPU through VA-API"
+  - "Zero-install browser client: WebSocket signaling, WebRTC video and Opus audio"
+  - "Keyboard and mouse with Pointer Lock, plus browser Gamepad API and Bluetooth controllers"
+  - "On-screen touch controls and a long-press overlay menu for phones"
+  - "Web launcher backed by a games.toml registry that runs Steam Big Picture or RetroArch, one game at a time"
+  - "Auto-reconnect with backoff and loss-driven bitrate adaptation that retunes the encoder live"
+  - "Push-to-main CI that lints, tests, deploys over Tailscale SSH and smoke-checks the GPU display"
+wouldChange: "Some host setup (the accelerated Xorg display, the PulseAudio sink) still has to be redone by hand after a reboot, real desktop audio isn't on in the deployed service yet, and passing Esc through to games is deferred until it's served over real HTTPS, since the browser Keyboard Lock API needs a secure context. gamescope isn't packaged for Debian trixie, so it isn't used. Next on the roadmap is containerizing it with the GPU mounted into a pod, to compare against Wolf on Kubernetes."
+---
+
+## Architecture
+
+- **Capture**: games render to an accelerated Xorg display (`:99`, `amdgpu`/radeonsi) with no monitor or window manager; `ximagesrc` grabs it and `vapostproc` converts colorspace on the GPU
+- **Encode**: `vah264enc` on the Ryzen 4650G's VCN 2.1 block, constant bitrate, no B-frames, keyframe every 30 frames, encoder tuned for speed
+- **Transport**: `webrtcbin` with the server as offerer; video plus a second Opus audio stream, receiver playout delay set to zero (jitter buffer around 9 ms)
+- **Input**: browser events over a data channel into uinput keyboard, mouse and Xbox 360 pad devices via the `evdev` crate
+- **Server**: one axum binary serves the static web client, the `/ws` signaling endpoint and the `/api/games` launch/stop API
+- **Hosting**: runs directly on [bulbasaur](/projects/bulbasaur-infra) as a `systemd --user` service, not on Kubernetes, because it needs the GPU and display. GitHub Actions joins the tailnet, syncs the source over Tailscale SSH, builds it there and restarts the service
+
+## How It Was Built
+
+It went in stages that each worked on their own: prove the hardware encoder, one-way video, input round-trip, latency and audio tuning, then launching real games. A CI smoke check after every deploy confirms the service is up, the launcher API answers and the capture display is GPU-accelerated rather than falling back to software rendering.

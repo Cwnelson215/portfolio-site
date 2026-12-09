@@ -2,10 +2,10 @@
 title: "10X-Legal Tech"
 description: "Enterprise case tracking dashboard with role-based access control, built on React 19 and Express 5 with PostgreSQL."
 tier: "1"
-rank: 1
+rank: 6
 tech: ["React 19", "TypeScript", "Express 5", "PostgreSQL", "Zod", "JWT", "Vitest", "Pulumi", "AWS ECS", "Docker"]
 github: "https://github.com/Cwnelson215/10xlegal-prototype"
-featured: true
+featured: false
 problem: "Legal teams need a centralized system to track cases, manage deadlines, coordinate team members, and handle document uploads — all with strict role-based permissions. Existing tools are either too expensive or too generic."
 decisions:
   - title: "React 19 + Express 5 (latest stable)"
@@ -26,14 +26,14 @@ wouldChange: "I'd add end-to-end tests with Playwright and implement real-time u
 
 ## Architecture
 
-The application follows a classic three-tier architecture deployed on AWS:
+The application follows a classic three-tier architecture originally deployed on AWS:
 
 - **Frontend**: React 19 SPA with Vite, Bootstrap 5 styling, modular API service layer
 - **Backend**: Express 5 REST API with Zod validation middleware, JWT auth, and PostgreSQL via `pg` pool
-- **Infrastructure**: Pulumi IaC deploying to ECS Fargate behind a shared ALB, with RDS PostgreSQL
+- **Infrastructure**: Pulumi IaC deploying to ECS Fargate behind a shared ALB, with RDS PostgreSQL (offline since the AWS platform was retired; not yet moved to k3s)
 
 The API client (`src/api/client.ts`) wraps fetch with automatic JWT injection and 401 redirect handling. All endpoints are centrally configured, and each resource has its own service module.
 
 ## Database
 
-PostgreSQL on AWS RDS with tables for users, refresh tokens, law firms, attorneys, cases, documents, deadlines, import history, and audit logs. The schema supports multi-tenant isolation through firm associations.
+PostgreSQL with tables for users, refresh tokens, law firms, attorneys, cases, documents, deadlines, import history, and audit logs. The schema supports multi-tenant isolation through firm associations.

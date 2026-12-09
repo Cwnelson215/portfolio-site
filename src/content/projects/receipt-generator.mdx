@@ -1,0 +1,32 @@
+---
+title: "Receipt Label Generator"
+description: "Staff tool for a university makerspace that looks up a monday.com job by row ID and prints a 4x6 receipt label for 3D printing, poster or laser cutting orders."
+tier: "2"
+rank: 19
+tech: ["React 19", "Vite", "Express.js", "Monday.com API", "Bootstrap 5", "React Router", "ZPL"]
+featured: false
+problem: "When a makerspace job is finished, staff need a receipt showing the patron, order, materials and cost, and all of that already sits on the queue's monday.com board. This tool turns a row ID into a receipt without retyping anything."
+decisions:
+  - title: "The row ID's first character picks the queue"
+    description: "IDs starting with 3, P or L map to the 3D printing, poster and laser cutting boards. The app queries that board with an items_page filter on its ID column and reads formula columns through their display value, so computed costs come through as shown on the board."
+  - title: "Raw ZPL to a thermal label printer"
+    description: "The tool started as a browser-printed receipt page and moved to 4x6 labels. An Express server builds the label in ZPL and writes it straight to the printer: a shared print queue on the Windows machines, a raw device file on Linux. Setup scripts print the configuration label and sensor profile, write media settings and calibrate the gap sensor."
+  - title: "One layout module for the label and its preview"
+    description: "All label geometry is defined once in printer dots and shared by the ZPL builder and the on-screen preview, which renders at one pixel per dot and scales down with CSS. Long names are trimmed using Helvetica glyph widths, so the preview and the print cut at the same place."
+features:
+  - "Lookup by row ID across three queue boards"
+  - "Per-queue receipt fields defined in one shared map"
+  - "On-screen label preview that matches the printed output"
+  - "ZPL escaping and truncation so file names don't break the layout"
+  - "Printer calibration, configuration and test-print scripts"
+  - "Troubleshooting guide for label drift and gap-sensor settings"
+wouldChange: "The README notes that monday.com column IDs are hard-coded in the query and lookup code, so any board change means a code edit; I'd move them into configuration. The monday.com call is also made from the browser with a Vite environment token, which belongs behind the Express server, and the old receipt page is still in the repo but no longer routed."
+---
+
+## Architecture
+
+- **Frontend**: React 19 with React Router and Bootstrap; one screen takes the row ID, the next previews the label
+- **Data**: monday.com GraphQL API, one query per queue
+- **Server**: Express on port 3000 exposing a print endpoint that turns the order fields into ZPL; the Vite dev server proxies `/api` to it
+- **Printer IO**: writes ZPL with a timeout to the configured target, normalizing a bare Windows share name to a localhost share path
+- **Launch**: a batch file runs Vite and the server together with `concurrently`

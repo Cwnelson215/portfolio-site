@@ -10,13 +10,14 @@ const flagship = projects.filter((p) => p.data.tier === '1').sort(byRank);
 const featured = projects.filter((p) => p.data.tier === '2').sort(byRank);
 ---
 
-<BaseLayout title="Projects" description="Full-stack projects spanning React, Next.js, Express, AWS, and self-hosted Kubernetes.">
+<BaseLayout title="Projects" description="Full-stack apps, home-lab infrastructure and internal tools — from a self-hosted Kubernetes platform to cloud gaming and makerspace software.">
   <section class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-20">
     <Eyebrow prompt="dollar" class="mb-4">ls projects/</Eyebrow>
     <h1 class="text-4xl sm:text-5xl font-bold mb-4">Projects</h1>
     <p class="text-xl text-text-muted mb-12 max-w-2xl">
-      Production applications and infrastructure — from enterprise SaaS prototypes to real-time
-      games. Each writeup covers the problem, the decisions, and what I'd change.
+      Production applications, infrastructure and internal tools — from a self-hosted Kubernetes
+      platform to cloud gaming and makerspace software. Each write-up covers the problem, the
+      decisions, and what I'd change.
     </p>
 
     <div class="mb-16">

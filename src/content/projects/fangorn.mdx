@@ -1,0 +1,39 @@
+---
+title: "Fangorn"
+description: "Phone-first household finance app in Go and SvelteKit: hand-kept ledgers, budgets, goals, investments, and receipts that Claude reads and posts automatically."
+tier: "1"
+rank: 2
+tech: ["Go", "SvelteKit", "TypeScript", "PostgreSQL", "D3", "Claude API", "Docker", "Kubernetes"]
+github: "https://github.com/Cwnelson215/fangorn"
+live: "https://fangorn.cwnel.com"
+featured: true
+problem: "Budgeting apps either want your bank login or make logging a purchase so slow that nobody keeps it up. My household wanted a shared ledger with no bank connection at all — where everyone logs from their phone in a couple of taps, and a photo of a receipt does most of the work."
+decisions:
+  - title: "Go standard library, raw SQL, one binary"
+    description: "The backend is net/http and database/sql with no ORM, router or framework, and the SvelteKit frontend is built as a static SPA that the Go binary embeds. The whole app ships and deploys as a single binary."
+  - title: "Signed amounts make balances trivially correct"
+    description: "Amounts are signed relative to their account, so liabilities carry negative balances. Balance is starting balance plus the sum of amounts, and net worth is the sum of balances, for every account type with no special cases. The API still takes positive amounts and applies the sign, so nobody types a minus sign."
+  - title: "A receipt posts itself only when nothing is doubtful"
+    description: "Claude extracts total, date, merchant, card and category with structured output. The receipt posts automatically only if the card's last four digits match an account, the category exists, the totals add up and there's no likely duplicate; otherwise it waits for review."
+features:
+  - "Accounts, transfers, budgets with pace warnings, and savings goals"
+  - "One-screen quick log that remembers each phone's last account"
+  - "Receipt photos read by Claude and posted or queued for review"
+  - "Recurring bills, paychecks and transfers that post themselves on schedule"
+  - "Investment holdings priced automatically and valued over time"
+  - "D3 dashboard: net worth history, cash flow, spending by category"
+  - "iPhone Shortcuts with per-phone, revocable, write-only keys"
+wouldChange: "It started out syncing banks through Teller, CSV imports and Gmail scraping, and all of that was eventually set aside for manual entry. I'd have started from the manual-first design, since reliable two-tap logging turned out to matter more than automatic import."
+---
+
+## Architecture
+
+- **Backend**: Go with `net/http`, `database/sql` + `lib/pq` and `golang-migrate`; migrations run at startup
+- **Frontend**: SvelteKit (Svelte 5 runes) static SPA with D3 charts, embedded in and served by the Go binary
+- **Database**: PostgreSQL; a transfer is two transaction rows sharing a group id, so each side shows in its own account register
+- **AI**: Claude Messages API with structured output for receipt extraction, plus a read-only "Ask" chat over the household's data
+- **Hosting**: GHCR image deployed to the [self-hosted k3s platform](/projects/bulbasaur-infra), with its own database in the shared CloudNativePG cluster and Let's Encrypt TLS
+
+## Testing
+
+Ledger and scheduler tests run against a real, disposable Postgres. Each test creates its own household instead of truncating tables, so the suite runs concurrently against one database.

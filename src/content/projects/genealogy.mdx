@@ -1,0 +1,34 @@
+---
+title: "Research Desk"
+description: "Shared genealogy research tracker in Node and Postgres that lets several people work through one family file without colliding, one guided step at a time."
+tier: "2"
+rank: 10
+tech: ["Node.js", "Express", "PostgreSQL", "JavaScript", "Vitest", "Docker", "Kubernetes", "GitHub Actions"]
+github: "https://github.com/Cwnelson215/geneologyDashboard"
+featured: false
+problem: "A few relatives in different places were working through the same Legacy 10 family file, keeping track of who was researching whom and which steps were done in Word and Excel lists. That led to duplicated effort and lost notes. They needed one shared page that shows who's working on which person, walks each person through the same research steps, and keeps the shared lists in one place."
+decisions:
+  - title: "Claims enforced in the database"
+    description: "Opening a person claims them, and each user holds one claim at a time. Every edit locks the row with SELECT ... FOR UPDATE inside a transaction and returns a 409 if someone else holds an active claim, so two people can't both edit the same person. Claims lapse after four hours without activity, so a forgotten tab never locks anyone out."
+  - title: "One rules file shared by browser, server and tests"
+    description: "The genealogy rules (the step checklist, naming conventions, the window for children's birth dates, spelling variants) live in a single public/rules.js module. The page, the API and the unit tests all import it, so the logic can't drift between them."
+  - title: "No build step and no framework on the front end"
+    description: "The page is plain HTML, CSS and JavaScript served by Express, under a strict Helmet content security policy that only allows same-origin scripts and styles. Live updates come from polling the state endpoint every 15 seconds and on tab focus, which is enough for a few collaborators and needs no WebSocket server."
+features:
+  - "Username and password accounts with 90-day rolling sessions stored in Postgres"
+  - "Person claiming with read-only view and a take-over option for others"
+  - "Guided desk that shows one research step at a time, with click-to-copy search terms"
+  - "Helpers for naming rules, spelling variants and search windows"
+  - "Shared needs-more-research list and a master place list"
+  - "Admin user management and a full-data export download"
+  - "Self-hosted Atkinson Hyperlegible font for readability"
+wouldChange: "Database backups aren't set up yet, so an admin downloading the export is the only backup. The k3s deploy is switched off in the workflow until the one-time cluster setup (namespace, database role, secrets, DNS) is done."
+---
+
+## Architecture
+
+- **Backend**: Node 20 and Express 4 with `pg`; an idempotent `schema.sql` is applied at every startup
+- **Auth**: bcrypt password hashes, `express-session` with a `connect-pg-simple` store, and a rate-limited login endpoint
+- **Front end**: static HTML, CSS and JavaScript with no build step, served by the same Express app
+- **Testing**: Vitest covers the pure rules module, and Supertest API tests run against a real Postgres, including a Postgres service container in CI
+- **Hosting**: k3s manifests and a deploy workflow are ready for the [self-hosted platform](/projects/bulbasaur-infra) (non-root, read-only-filesystem container, separate liveness and readiness probes, cert-manager TLS); first deploy pending

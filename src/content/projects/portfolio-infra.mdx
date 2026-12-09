@@ -1,11 +1,10 @@
 ---
-title: "Portfolio Infrastructure Platform"
-description: "Two-tier Pulumi IaC platform providing shared AWS resources for deploying multiple containerized applications at minimal cost."
-tier: "1"
-rank: 3
+title: "AWS Platform (Retired)"
+description: "The predecessor to my k3s platform: a two-tier Pulumi IaC platform providing shared AWS resources for deploying multiple containerized applications at minimal cost."
+tier: "2"
+rank: 20
 tech: ["Pulumi", "TypeScript", "AWS ECS", "AWS ALB", "AWS RDS", "Fargate Spot", "Route53", "ACM", "Docker"]
-github: "https://github.com/Cwnelson215/portfolio-infra"
-featured: true
+featured: false
 problem: "Hosting multiple portfolio applications on AWS without paying for separate infrastructure per app. Needed a platform that shares expensive resources (ALB, RDS, ECS cluster) while keeping each app independently deployable."
 decisions:
   - title: "Two-tier stack design with StackReference"
