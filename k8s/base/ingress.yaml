@@ -1,0 +1,21 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: portfolio-site
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: cwnel.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: portfolio-site
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - cwnel.com
+      secretName: portfolio-site-tls

@@ -35,9 +35,10 @@ npm run preview    # Serve the built dist/ locally
 - `public/` — static assets served as-is
 - `dist/` — build output (generated)
 
-## Deployment / Migration
+## Deployment
 
-Out of scope for the k3s migration. It's a static bundle, so there is **no Dockerfile** —
-one would be needed (e.g. an nginx/static image, or just host `dist/` on a static host) before
-it could move to the `bulbasaur` cluster. See the parent `~/Dev/portfolio/CLAUDE.md` for the
-overall platform/migration picture.
+Targets k3s at `https://cwnel.com`, **not deployed yet**. `Dockerfile` builds the site and serves
+`dist/` with unprivileged nginx on port 8080 (`nginx.conf`); manifests are in `k8s/base` +
+`k8s/overlays/prod` (namespace `portfolio-site`). `.github/workflows/deploy.yml` builds, pushes to
+GHCR and applies on every push to `main`. It needs the `KUBECONFIG` and `TS_AUTHKEY` repo secrets;
+the app itself has no secrets or database. See the parent `~/Dev/portfolio/CLAUDE.md` for the platform.

@@ -1,0 +1,12 @@
+.git
+.github
+.vscode
+.idea
+.astro
+.env*
+node_modules
+dist
+k8s
+*.md
+*.pem
+*.key
