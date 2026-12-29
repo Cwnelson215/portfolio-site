@@ -1,0 +1,50 @@
+---
+status: "in-use"
+statusNote: "Running on my home server, behind a login"
+images:
+  - src: "../../assets/shots/olympus/01-dashboard.webp"
+    alt: "The Olympus dashboard: on the left a gold card for a session that needs permission, other sessions and a panel per machine; on the right a chat where Claude asks to run a test command, with Allow once and Deny buttons"
+    caption: "Everything running on the left, a chat with Claude on the right. Each command waits for an answer (demo data)."
+  - src: "../../assets/shots/olympus/02-phone.webp"
+    alt: "The same chat on a phone, with the permission request showing the exact command and Allow once and Deny buttons"
+    caption: "Answering a permission request from a phone."
+    kind: "phone"
+title: "Olympus"
+description: "Private dashboard in Go, Svelte and TypeScript that shows the Claude Code sessions, dev servers and containers on my machines, and lets me chat with Claude from my phone."
+tier: "1"
+rank: 5
+tech: ["Go", "Svelte", "TypeScript", "Claude Agent SDK", "Kubernetes", "Traefik", "Authelia", "Tailscale"]
+featured: false
+problem: "I often have several Claude Code sessions going at once. A session that stops to ask for permission just sits there until I find the right terminal, and forgotten dev servers and containers keep running. I wanted one page I could open from my phone that shows what needs me first, and lets me start a session and answer it, without making it easy for anyone else to run commands on my machine."
+decisions:
+  - title: "The machine checks its own lock"
+    description: "Getting past the website's login isn't enough to control anything. The machine being controlled checks a second six-digit code itself, and a correct one unlocks a single browser tab for 30 minutes. Each code works once, and five wrong ones block unlocking for 15 minutes."
+  - title: "Always ask, with no way to turn it off from the site"
+    description: "Sessions started here always run in the mode that asks first, even if my own default is more automatic. The page can allow something once but never permanently. Sessions can only be started in git repositories under one folder, and every action is written to a log on the machine before it happens."
+  - title: "Machines connect out, never in"
+    description: "Each machine asks the hub for work and sends back the answers, so nothing has to listen on my laptop. A request goes to a machine that is listening right now or fails, so nothing runs later than I expect."
+  - title: "One file defines what a status report may contain"
+    description: "A single Go file declares the whole report, and the hub rejects any field that isn't in it. Prompts, transcripts, environment variables and full command lines are left out because they can contain secrets. Chat messages do pass through the hub, but it doesn't store or log them."
+features:
+  - "Sessions waiting on me shown first, with the reason, and counted in the browser tab title"
+  - "Start a session in any project, follow the reply as it's written, and stop it"
+  - "Permission requests that show exactly what Claude wants to do, with hidden characters made visible"
+  - "Dev servers with port and project, flagged when they're open to the network"
+  - "Running Docker containers per machine"
+  - "Machines marked offline after 45 seconds of silence, with their last known sessions kept apart from current ones"
+  - "Failed checks shown as failed, so \"nothing running\" never means \"couldn't look\""
+wouldChange: "Chat only works for sessions started from the dashboard, and only on my laptop so far. Next is reading sessions I opened in a terminal and continuing a copy of them, then adding the home server. I also still have to open the page to learn that a session needs me, so notifications are on the list. The remaining risk is an unlocked tab: for those 30 minutes, a compromised browser, hub or proxy could send commands."
+---
+
+## Architecture
+
+- **Agent**: a small Go program that reports a machine's state every ten seconds. It reads sessions from `claude agents --json --all`, finds listening dev servers through `/proc`, and lists containers with `docker ps`
+- **Control service**: a TypeScript service on the Claude Agent SDK that runs the chats. It holds the unlock code and the action log, and closes idle sessions after ten minutes
+- **Hub**: one Go binary with the dashboard embedded in it, using nothing outside the standard library. It keeps the latest report from each machine in memory, with no database, and passes chat messages between the browser and the machine
+- **Dashboard**: a static Svelte page. Chats use long polling, so replies appear as they're written
+- **Login**: Traefik sends every dashboard request through Authelia, which requires a password plus a second factor and denies by default
+- **Hosting**: the hub runs on the k3s cluster on [bulbasaur](/log/bulbasaur), in a `scratch` image as a non-root user with a read-only filesystem. Machines reach it on a separate listener over Tailscale
+
+## Failing Closed
+
+The hub has no login of its own, so it refuses to serve the dashboard on anything but loopback unless it's explicitly told it sits behind one. In that mode it also rejects requests that didn't come through the login proxy, so a proxy that loses its login step shows nothing. The control service works the same way: if an action can't be logged, it doesn't happen.
